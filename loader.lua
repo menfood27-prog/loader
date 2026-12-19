@@ -47,10 +47,10 @@ if type(existing) == "table" and type(existing.Stop) == "function" then pcall(ex
 local state = { alive = true, busy = false, generation = 0, selected = 1, verifiedKey = nil, connections = {} }
 local SAVE_DIR, SAVE_FILE = "Phoneixe_Loader", "Phoneixe_Loader/remember.json"
 local color = {
-    base = Color3.fromRGB(9, 10, 17), panel = Color3.fromRGB(16, 17, 28),
-    card = Color3.fromRGB(24, 25, 39), line = Color3.fromRGB(55, 55, 75),
-    text = Color3.fromRGB(241, 241, 250), muted = Color3.fromRGB(151, 152, 174),
-    accent = Color3.fromRGB(158, 119, 255), green = Color3.fromRGB(111, 226, 177),
+    base = Color3.fromRGB(11, 12, 21), panel = Color3.fromRGB(20, 20, 34),
+    card = Color3.fromRGB(29, 28, 45), line = Color3.fromRGB(70, 65, 92),
+    text = Color3.fromRGB(246, 244, 255), muted = Color3.fromRGB(163, 159, 186),
+    accent = Color3.fromRGB(190, 151, 255), green = Color3.fromRGB(111, 226, 177),
     red = Color3.fromRGB(255, 139, 151),
 }
 local function keep(connection)
@@ -65,7 +65,10 @@ local function create(class, properties, parent)
 end
 local function round(obj, radius) create("UICorner", { CornerRadius = UDim.new(0, radius) }, obj) end
 local function stroke(obj, tint, transparency)
-    return create("UIStroke", { Color = tint, Transparency = transparency or 0, Thickness = 1 }, obj)
+    return create("UIStroke", {
+        Color = tint, Transparency = transparency or 0, Thickness = 1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+    }, obj)
 end
 local function text(parent, value, size, tint)
     return create("TextLabel", {
@@ -119,12 +122,24 @@ local window = create("Frame", {
     Size = UDim2.fromOffset(780, 470), BackgroundColor3 = color.base, BorderSizePixel = 0,
     Active = true, ClipsDescendants = true,
 }, gui)
-round(window, 14); stroke(window, color.line, 0.12)
+round(window, 16); stroke(window, color.line, 0.12)
+create("UIGradient", {
+    Color = ColorSequence.new(Color3.fromRGB(255, 235, 255), Color3.fromRGB(205, 210, 245)),
+    Rotation = 100,
+}, window)
 local header = create("Frame", { Size = UDim2.new(1, 0, 0, 58), BackgroundTransparency = 1, Active = true }, window)
+local brandMark = create("Frame", {
+    Position = UDim2.fromOffset(17, 14), Size = UDim2.fromOffset(30, 30),
+    BackgroundColor3 = color.accent, BorderSizePixel = 0,
+}, header)
+round(brandMark, 9)
+local brandLetter = text(brandMark, "P", 17, color.base)
+brandLetter.Font, brandLetter.TextXAlignment = Enum.Font.GothamBold, Enum.TextXAlignment.Center
+brandLetter.Size = UDim2.fromScale(1, 1)
 local brand = text(header, "PHONEIXE", 17, color.text)
-brand.Font, brand.Position, brand.Size = Enum.Font.GothamBold, UDim2.fromOffset(20, 10), UDim2.fromOffset(180, 22)
+brand.Font, brand.Position, brand.Size = Enum.Font.GothamBold, UDim2.fromOffset(56, 10), UDim2.new(1, -120, 0, 22)
 local tagline = text(header, "SELECT  /  CONNECT  /  PLAY", 10, color.muted)
-tagline.Position, tagline.Size = UDim2.fromOffset(21, 33), UDim2.fromOffset(240, 14)
+tagline.Position, tagline.Size = UDim2.fromOffset(57, 33), UDim2.new(1, -115, 0, 14)
 local close = button(header, "×", color.card)
 close.AnchorPoint, close.Position, close.Size, close.TextSize = Vector2.new(1, 0), UDim2.new(1, -14, 0, 12), UDim2.fromOffset(34, 34), 22
 local divider = create("Frame", { Position = UDim2.fromOffset(0, 57), Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, BackgroundColor3 = color.line, BackgroundTransparency = 0.5 }, window)
@@ -135,6 +150,8 @@ local body = create("ScrollingFrame", {
 local cards = create("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0.58, -8, 1, 0) }, body)
 local listHeading = text(cards, "ВЫБЕРИ ИГРУ", 11, color.muted)
 listHeading.Font, listHeading.Size = Enum.Font.GothamBold, UDim2.new(1, 0, 0, 20)
+local listHint = text(cards, "03  /  PLACES", 10, color.accent)
+listHint.TextXAlignment, listHint.Size = Enum.TextXAlignment.Right, UDim2.new(1, -6, 0, 20)
 local cardList = create("ScrollingFrame", {
     Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 1, -26), BackgroundTransparency = 1,
     BorderSizePixel = 0, ScrollBarThickness = 3, CanvasSize = UDim2.fromOffset(0, 306),
@@ -146,8 +163,13 @@ for index, entry in ipairs(SETTINGS.scripts) do
         Text = "", AutoButtonColor = false, BackgroundColor3 = color.card, BorderSizePixel = 0,
         Size = UDim2.new(1, -6, 0, 94), LayoutOrder = index, ClipsDescendants = true,
     }, cardList)
-    round(card, 10)
+    round(card, 12)
     local outline = stroke(card, color.line, 0.35)
+    local marker = create("Frame", {
+        Position = UDim2.fromOffset(0, 17), Size = UDim2.fromOffset(3, 60),
+        BackgroundColor3 = color.accent, BorderSizePixel = 0, Visible = false,
+    }, card)
+    round(marker, 2)
     local pic = create("ImageLabel", {
         Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(142, 80), BackgroundColor3 = color.panel,
         BorderSizePixel = 0, ScaleType = Enum.ScaleType.Crop,
@@ -160,10 +182,14 @@ for index, entry in ipairs(SETTINGS.scripts) do
     sub.Position, sub.Size = UDim2.fromOffset(160, 39), UDim2.new(1, -176, 0, 18)
     local selected = text(card, "ВЫБРАНО", 10, color.accent)
     selected.Font, selected.Position, selected.Size = Enum.Font.GothamBold, UDim2.fromOffset(160, 64), UDim2.new(1, -176, 0, 14)
-    cardWidgets[index] = { frame = card, outline = outline, selected = selected }
+    cardWidgets[index] = { frame = card, outline = outline, marker = marker, pic = pic, name = name, sub = sub, selected = selected }
 end
 local keyPanel = create("Frame", { BackgroundColor3 = color.panel, BorderSizePixel = 0 }, body)
-round(keyPanel, 10); stroke(keyPanel, color.line, 0.4)
+round(keyPanel, 12); stroke(keyPanel, color.line, 0.3)
+create("UIGradient", {
+    Color = ColorSequence.new(Color3.fromRGB(255, 230, 255), Color3.fromRGB(205, 210, 245)),
+    Rotation = 105,
+}, keyPanel)
 local keyTitle = text(keyPanel, "ДОСТУП", 16, color.text)
 keyTitle.Font, keyTitle.Position, keyTitle.Size = Enum.Font.GothamBold, UDim2.fromOffset(17, 16), UDim2.new(1, -34, 0, 22)
 local keyHint = text(keyPanel, "Получи ключ и активируй его для выбранной игры.", 11, color.muted)
@@ -175,11 +201,14 @@ local keyBox = create("TextBox", {
     PlaceholderColor3 = color.muted, PlaceholderText = "Вставь ключ Jnkie", Text = "",
     Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false,
 }, keyPanel)
-round(keyBox, 7); stroke(keyBox, color.line, 0.2)
+round(keyBox, 8); stroke(keyBox, color.line, 0.2)
 local getKey = button(keyPanel, "ПОЛУЧИТЬ КЛЮЧ", color.card)
 getKey.Position, getKey.Size = UDim2.fromOffset(17, 132), UDim2.new(1, -34, 0, 34)
 local activate = button(keyPanel, "АКТИВИРОВАТЬ", color.accent)
 activate.Position, activate.Size, activate.TextColor3 = UDim2.fromOffset(17, 174), UDim2.new(1, -34, 0, 36), color.base
+create("UIGradient", {
+    Color = ColorSequence.new(Color3.fromRGB(213, 184, 255), Color3.fromRGB(157, 118, 244)),
+}, activate)
 local launch = button(keyPanel, "ЗАПУСТИТЬ", color.card)
 launch.Position, launch.Size = UDim2.fromOffset(17, 218), UDim2.new(1, -34, 0, 36)
 local status = text(keyPanel, "Выбери игру и введи ключ.", 11, color.muted)
@@ -206,6 +235,8 @@ local function refresh()
         local selected = index == state.selected
         card.outline.Color = selected and color.accent or color.line
         card.outline.Transparency = selected and 0.05 or 0.4
+        card.frame.BackgroundColor3 = selected and Color3.fromRGB(40, 35, 57) or color.card
+        card.marker.Visible = selected
         card.selected.Visible = selected
     end
     launch.Text = state.busy and "ПОДОЖДИ..." or ("ЗАПУСТИТЬ  /  " .. SETTINGS.scripts[state.selected].title)
@@ -216,6 +247,14 @@ local function layout()
     local size = cam and cam.ViewportSize or Vector2.new(800, 600)
     local w, h = math.min(800, math.max(1, size.X - 20)), math.min(490, math.max(1, size.Y - 20))
     window.Size = UDim2.fromOffset(w, h)
+    local thumbWidth = w < 360 and 90 or 142
+    local textX = thumbWidth + 18
+    for _, card in ipairs(cardWidgets) do
+        card.pic.Size = UDim2.fromOffset(thumbWidth, 80)
+        card.name.Position, card.name.Size = UDim2.fromOffset(textX, 15), UDim2.new(1, -textX - 10, 0, 20)
+        card.sub.Position, card.sub.Size = UDim2.fromOffset(textX, 39), UDim2.new(1, -textX - 10, 0, 18)
+        card.selected.Position, card.selected.Size = UDim2.fromOffset(textX, 64), UDim2.new(1, -textX - 10, 0, 14)
+    end
     local bodyHeight = math.max(1, h - 82)
     if w >= 590 then
         cards.Position, cards.Size = UDim2.fromOffset(0, 0), UDim2.new(0.58, -6, 0, bodyHeight)
@@ -410,3 +449,4 @@ elseif type(bootstrapKey) == "string" and #bootstrapKey > 0 and #bootstrapKey <=
     keyBox.Text = bootstrapKey
     task.defer(function() if state.alive then verifyKey(bootstrapKey, false) end end)
 end
+
