@@ -5,7 +5,7 @@
 -- The provider ID is retained for reference and is not substituted for the SDK service name.
 -- Enter only public service and script token information below. Never put private API keys here.
 local SETTINGS = {
-    service = nil, -- Unknown: exact Jnkie service name.
+    service = "Phoenix X", -- Service name confirmed by the owner.
     identifier = "1243048",
     provider = "lo",
     providerId = 34079,
