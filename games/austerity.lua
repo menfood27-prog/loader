@@ -32631,10 +32631,18 @@ guard("constellations", function()
 	gui.Parent = host;
 
 	local glow;
-
-	glow = Remote.asset("particles/p_glow.png");
-
 	local built = {};
+	task.spawn(function()
+		local asset = Remote.asset("particles/p_glow.png");
+		if not ALIVE or not Remote.current() or not asset then return end;
+		glow = asset;
+		for _, record in pairs(built) do
+			for _, star in ipairs(record.stars) do
+				if star.halo.Parent then star.halo.Image = asset end;
+				if star.dot.Parent then star.dot.Image = asset end;
+			end;
+		end;
+	end);
 	local spin = 0;
 
 	local TILT = math.rad(90 - 46);
@@ -38857,10 +38865,6 @@ guard("music", function()
 
 	local GLYPH = {};
 
-	for _, name in ipairs({ "play", "pause", "next", "prev", "stop" }) do
-		GLYPH[name] = Remote.asset("images/ui_" .. name .. ".png");
-	end;
-
 	local controls = Instance.new("Frame");
 	controls.Name = "Controls";
 	controls.BackgroundTransparency = 1;
@@ -38932,6 +38936,7 @@ guard("music", function()
 		end;
 
 		function item.setGlyph(key)
+			item.glyphKey = key;
 			glyph.Image = GLYPH[key] or "";
 		end;
 
@@ -38947,6 +38952,16 @@ guard("music", function()
 	prevBtn.setGlyph("prev");
 	playBtn.setGlyph("play");
 	nextBtn.setGlyph("next");
+	task.spawn(function()
+		for _, name in ipairs({ "play", "pause", "next", "prev", "stop" }) do
+			if not Remote.current() or not panel.Parent then return end;
+			GLYPH[name] = Remote.asset("images/ui_" .. name .. ".png");
+			if not Remote.current() or not panel.Parent then return end;
+			for _, item in ipairs({ prevBtn, playBtn, nextBtn }) do
+				if item.glyphKey == name then item.setGlyph(name) end;
+			end;
+		end;
+	end);
 
 	local bars = {};
 
@@ -43908,7 +43923,34 @@ do
         if start_auto_stream then start_auto_stream(true) end
     end })
     local LightingSvc = svc("Lighting")
-    local function applyDistantVisibility(manualReport)
+    local function scanDistantParts(roots, shouldContinue, visit)
+        local visited = 0
+        for _, root in ipairs(roots) do
+            local stack = { { children = root:GetChildren(), index = 1 } }
+            while #stack > 0 do
+                if not shouldContinue() then return false end
+                local frame = stack[#stack]
+                local child = frame.children[frame.index]
+                if not child then
+                    stack[#stack] = nil
+                else
+                    frame.index = frame.index + 1
+                    if child:IsDescendantOf(root) then
+                        visit(child)
+                        local children = child:GetChildren()
+                        if #children > 0 then
+                            stack[#stack + 1] = { children = children, index = 1 }
+                        end
+                    end
+                    visited = visited + 1
+                    if visited >= 60 then visited = 0; task.wait() end
+                end
+            end
+        end
+        return shouldContinue()
+    end
+
+    local function applyDistantVisibility(manualReport, currentGeneration)
         local unhidden = 0
         -- 1. Clear distance fog & atmosphere haze so far geometry is actually visible
         pcall(function()
@@ -43925,19 +43967,23 @@ do
         if T("STR_UnfadeMobile") then
             local maxR = O("STR_Radius") or 10000
             local camPos = Camera and Camera.CFrame.Position
+            local roots = {}
             for _, folderName in ipairs({ "Vehicles", "Laptops", "Map", "Buildings", "World", "Props" }) do
                 local f = Workspace:FindFirstChild(folderName)
-                if f then
-                    for _, d in ipairs(f:GetDescendants()) do
-                        if d:IsA("BasePart") and d.LocalTransparencyModifier > 0 and d.Transparency < 1 then
-                            if not camPos or (d.Position - camPos).Magnitude <= maxR then
-                                d.LocalTransparencyModifier = 0
-                                unhidden = unhidden + 1
-                            end
-                        end
+                if f then roots[#roots + 1] = f end
+            end
+            local completed = scanDistantParts(roots, function()
+                return not Unloaded and currentGeneration == streamGeneration
+                    and T("STR_Preload") and T("STR_UnfadeMobile")
+            end, function(d)
+                if d:IsA("BasePart") and d.LocalTransparencyModifier > 0 and d.Transparency < 1 then
+                    if not camPos or (d.Position - camPos).Magnitude <= maxR then
+                        d.LocalTransparencyModifier = 0
+                        unhidden = unhidden + 1
                     end
                 end
-            end
+            end)
+            if not completed then return end
         end
         if manualReport then
             local vCount = Workspace:FindFirstChild("Vehicles") and #Workspace.Vehicles:GetChildren() or 0
@@ -43950,10 +43996,11 @@ do
         streamGeneration = streamGeneration + 1
         local currentGeneration = streamGeneration
         task.spawn(function()
-            if manualReport then applyDistantVisibility(true) end
+            local report = manualReport
             while not Unloaded and currentGeneration == streamGeneration do
                 if T("STR_Preload") then
-                    applyDistantVisibility(false)
+                    applyDistantVisibility(report, currentGeneration)
+                    report = false
                 end
                 task.wait(3)
             end
