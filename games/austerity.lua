@@ -22094,6 +22094,10 @@ guard("preview", function()
 		Position = UDim2.fromOffset(0, 41), Size = UDim2.new(1, 0, 1, -41), BackgroundColor3 = th.panel,
 		BorderSizePixel = 0, ClipsDescendants = true, Active = true, ZIndex = 1,
 	}, panel);
+	function Preview.IsVisible()
+		if Preview.Host then return Preview.HostVisible == true end;
+		return panel.Visible;
+	end;
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, stage);
 	make("UIGradient", {
 		Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 165)),
@@ -22151,7 +22155,7 @@ guard("preview", function()
 	local refreshing, refreshId = false, 0;
 	function Preview.Refresh()
 		refreshId += 1;
-		if not panel.Visible then Preview.NeedsRefresh = true; return end;
+		if not Preview.IsVisible() then Preview.NeedsRefresh = true; return end;
 		Preview.NeedsRefresh = false;
 		local coldStart = model == nil;
 		if refreshing then return end;
@@ -22161,7 +22165,7 @@ guard("preview", function()
 
 			task.wait(coldStart and 0.25 or 0);
 			while ALIVE do
-				if not panel.Visible then Preview.NeedsRefresh = true; break end;
+				if not Preview.IsVisible() then Preview.NeedsRefresh = true; break end;
 				local id, char = refreshId, LocalPlayer.Character;
 				if not (char and char.Parent) then break end;
 
@@ -22188,10 +22192,10 @@ guard("preview", function()
 						end;
 					end);
 					if index % 48 == 0 then task.wait() end;
-					if not ALIVE or id ~= refreshId or not panel.Visible then break end;
+					if not ALIVE or id ~= refreshId or not Preview.IsVisible() then break end;
 				end;
 				if not ALIVE then clone:Destroy(); break end;
-				if not panel.Visible then clone:Destroy(); Preview.NeedsRefresh = true; break end;
+				if not Preview.IsVisible() then clone:Destroy(); Preview.NeedsRefresh = true; break end;
 				if id ~= refreshId or LocalPlayer.Character ~= char then clone:Destroy(); continue end;
 
 				local humanoid = clone:FindFirstChildOfClass("Humanoid");
@@ -22334,8 +22338,9 @@ guard("preview", function()
 		used = 0;
 		viewSize = view.AbsoluteSize;
 		fill.Visible, nameTag.Visible, distTag.Visible = false, false, false;
+		local style = (Preview.AdvancedStyle and Preview.AdvancedStyle()) or S;
 
-		if model and S.Enabled then
+		if model and style.Enabled then
 			local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge;
 			for _, part in ipairs(model:GetChildren()) do
 				if part:IsA("BasePart") and BODY[part.Name] then
@@ -22349,45 +22354,45 @@ guard("preview", function()
 
 			if x1 > x0 then
 				local a, b = Vector2.new(x0 - 3, y0 - 3), Vector2.new(x1 + 3, y1 + 3);
-				local thick = math.clamp(tonumber(S.BoxThickness) or 1, 1, 4);
+				local thick = math.clamp(tonumber(style.BoxThickness) or 1, 1, 4);
 
-				if S.Box then
+				if style.Box then
 					local tl, tr, bl, br = a, Vector2.new(b.X, a.Y), Vector2.new(a.X, b.Y), b;
-					if S.BoxStyle == "Corner" then
+					if style.BoxStyle == "Corner" then
 						local cx, cy = (b.X - a.X) * 0.25, (b.Y - a.Y) * 0.2;
-						line(tl, tl + Vector2.new(cx, 0), S.BoxColor, thick); line(tl, tl + Vector2.new(0, cy), S.BoxColor, thick);
-						line(tr, tr - Vector2.new(cx, 0), S.BoxColor, thick); line(tr, tr + Vector2.new(0, cy), S.BoxColor, thick);
-						line(bl, bl + Vector2.new(cx, 0), S.BoxColor, thick); line(bl, bl - Vector2.new(0, cy), S.BoxColor, thick);
-						line(br, br - Vector2.new(cx, 0), S.BoxColor, thick); line(br, br - Vector2.new(0, cy), S.BoxColor, thick);
+						line(tl, tl + Vector2.new(cx, 0), style.BoxColor, thick); line(tl, tl + Vector2.new(0, cy), style.BoxColor, thick);
+						line(tr, tr - Vector2.new(cx, 0), style.BoxColor, thick); line(tr, tr + Vector2.new(0, cy), style.BoxColor, thick);
+						line(bl, bl + Vector2.new(cx, 0), style.BoxColor, thick); line(bl, bl - Vector2.new(0, cy), style.BoxColor, thick);
+						line(br, br - Vector2.new(cx, 0), style.BoxColor, thick); line(br, br - Vector2.new(0, cy), style.BoxColor, thick);
 					else
-						line(tl, tr, S.BoxColor, thick); line(bl, br, S.BoxColor, thick);
-						line(tl, bl, S.BoxColor, thick); line(tr, br, S.BoxColor, thick);
-					end;
-					if S.BoxFilled then
-						fill.Visible = true;
-						fill.BackgroundColor3, fill.BackgroundTransparency = S.BoxColor, 0.82;
-						fill.Position, fill.Size = UDim2.fromOffset(a.X, a.Y), UDim2.fromOffset(b.X - a.X, b.Y - a.Y);
+						line(tl, tr, style.BoxColor, thick); line(bl, br, style.BoxColor, thick);
+						line(tl, bl, style.BoxColor, thick); line(tr, br, style.BoxColor, thick);
 					end;
 				end;
+				if style.BoxFilled and (style.Box or style.FillIndependent) then
+					fill.Visible = true;
+					fill.BackgroundColor3, fill.BackgroundTransparency = style.FillColor or style.BoxColor, style.FillTransparency or 0.82;
+					fill.Position, fill.Size = UDim2.fromOffset(a.X, a.Y), UDim2.fromOffset(b.X - a.X, b.Y - a.Y);
+				end;
 
-				if S.Name then
+				if style.Name then
 					nameTag.Visible = true;
-					nameTag.Text, nameTag.TextColor3 = LocalPlayer.DisplayName, S.NameColor;
+					nameTag.Text, nameTag.TextColor3 = style.DisplayName or LocalPlayer.DisplayName, style.NameColor;
 					nameTag.Position = UDim2.fromOffset((a.X + b.X) / 2, a.Y - 9);
 				end;
-				if S.Distance then
+				if style.Distance then
 					distTag.Visible = true;
-					distTag.Text, distTag.TextColor3 = ("%dm"):format(math.floor((camera.CFrame.Position - center).Magnitude + 0.5)), S.NameColor;
+					distTag.Text, distTag.TextColor3 = ("%dm"):format(math.floor((camera.CFrame.Position - center).Magnitude + 0.5)), style.DistanceColor or style.NameColor;
 					distTag.Position = UDim2.fromOffset((a.X + b.X) / 2, b.Y + 9);
 				end;
 			end;
 
-			if S.Skeleton then
+			if style.Skeleton then
 				for _, bone in ipairs(BONES) do
 					local p, q = model:FindFirstChild(bone[1]), model:FindFirstChild(bone[2]);
 					if p and q and p:IsA("BasePart") and q:IsA("BasePart") then
 						local pa, pb = project(p.Position), project(q.Position);
-						if pa and pb then line(pa, pb, S.SkeletonColor, 1) end;
+						if pa and pb then line(pa, pb, style.SkeletonColor, 1) end;
 					end;
 				end;
 			end;
@@ -22405,6 +22410,34 @@ guard("preview", function()
 
 	local TweenService = game:GetService("TweenService");
 	local folded, moving = false, false;
+
+	function Preview.AttachStage(host, hostPanel)
+		if not (host and host.Parent and stage.Parent) or Preview.Host then return false end;
+		Preview.Host, Preview.HostPanel, Preview.HostVisible = host, hostPanel, false;
+		panel.Visible, peek.Visible = false, false;
+		stage.Parent = host;
+		stage.Position, stage.Size, stage.Visible = UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), false;
+		Preview.NeedsRefresh = true;
+		return true;
+	end;
+	function Preview.SetHostVisible(visible)
+		if not Preview.Host then return end;
+		visible = visible == true;
+		if Preview.HostVisible == visible then return end;
+		Preview.HostVisible, stage.Visible = visible, visible;
+		if visible and not model then Preview.NeedsRefresh = true end;
+	end;
+	function Preview.DetachStage()
+		if not Preview.Host then return end;
+		Preview.Host, Preview.HostPanel, Preview.HostVisible = nil, nil, false;
+		Preview.AutoSpin, Preview.AdvancedStyle = false, nil;
+		local highlight = model and model:FindFirstChild("PreviewHL");
+		if highlight then highlight:Destroy() end;
+		stage.Parent = panel;
+		stage.Position, stage.Size, stage.Visible = UDim2.fromOffset(0, 41), UDim2.new(1, 0, 1, -41), true;
+		panel.Visible = ALIVE and lib.shown == true and not NeverLose.Mobile and not folded;
+		peek.Visible = ALIVE and lib.shown == true and not NeverLose.Mobile;
+	end;
 
 	local function spots()
 		local wf = windowFrame();
@@ -22503,6 +22536,7 @@ guard("preview", function()
 	end;
 
 	NeverLose:AddSignal(Window.Signal:Connect(function(open)
+		if Preview.Host then panel.Visible, peek.Visible = false, false; return end;
 		panel.Visible = open and not NeverLose.Mobile and not folded;
 		peek.Visible = open and not NeverLose.Mobile;
 		place();
@@ -22535,7 +22569,8 @@ guard("preview", function()
 	local seenYaw, seenZoom, seenSize, seenModel, seenCenter, seenExtents;
 	local sinceDraw = math.huge;
 	NeverLose:AddSignal(RunService.RenderStepped:Connect(function(dt)
-		if not panel.Visible then sinceDraw = math.huge; return end;
+		if not Preview.IsVisible() then sinceDraw = math.huge; return end;
+		if Preview.AutoSpin and not dragging then yaw -= dt * math.rad(26) end;
 		if Preview.NeedsRefresh and not refreshing then pcall(Preview.Refresh) end;
 		if Preview.PaintPending and Preview.Paint then pcall(Preview.Paint) end;
 		if dirty and os.clock() - dirtyAt > 0.4 and not lib.configApplying then
@@ -22544,7 +22579,8 @@ guard("preview", function()
 		end;
 		sinceDraw += dt;
 		local size = view.AbsoluteSize;
-		if sinceDraw > 0.3 or yaw ~= seenYaw or zoom ~= seenZoom or size ~= seenSize
+		local yawChanged = yaw ~= seenYaw and (dragging or not Preview.AutoSpin or sinceDraw >= 1 / 30);
+		if sinceDraw > 0.3 or yawChanged or zoom ~= seenZoom or size ~= seenSize
 			or model ~= seenModel or center ~= seenCenter or extents ~= seenExtents then
 			seenYaw, seenZoom, seenSize, seenModel, seenCenter, seenExtents = yaw, zoom, size, model, center, extents;
 			sinceDraw = 0;
@@ -22577,7 +22613,7 @@ guard("preview", function()
 end);
 
 local function paintPreview()
-	if not (Preview.Panel and Preview.Panel.Visible) then Preview.PaintPending = true; return end;
+	if not (Preview.IsVisible and Preview.IsVisible()) then Preview.PaintPending = true; return end;
 	Preview.PaintPending = false;
 	local model = Preview.Model and Preview.Model();
 	if not model then return end;
@@ -28891,7 +28927,7 @@ guard("glyphs", function()
 		blockAt, blockTo = nil, nil;
 
 		cover(ESP.WindowFrame and ESP.WindowFrame(), 42);
-		cover(Preview and Preview.Panel, 10);
+		cover(Preview and (Preview.HostPanel or Preview.Panel), 10);
 		local now = os.clock();
 
 		for index, l in ipairs(lines) do
@@ -47357,12 +47393,12 @@ local function makeRow(plr)
     local btn = Instance.new("TextButton")
     btn.Size = IS_MOBILE and UDim2.new(1 / 3, -6, 0, 36) or UDim2.fromOffset(44, 30)
     btn.Position = IS_MOBILE and UDim2.new(2 / 3, 2, 0, 48) or UDim2.new(1, -48, 0.5, -15)
-    btn.BackgroundColor3 = scheme("AccentColor", Color3.fromRGB(125, 85, 255))
+    btn.BackgroundColor3 = Color3.fromRGB(170, 170, 175)
     btn.BorderSizePixel = 0
     btn.Text = "TP"
     btn.Font = Enum.Font.Code
     btn.TextSize = 14
-    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.TextColor3 = Color3.new(0, 0, 0)
     btn.AutoButtonColor = true
     btn.Parent = row
     local bc = Instance.new("UICorner"); bc.CornerRadius = UDim.new(0, 4); bc.Parent = btn
@@ -47371,6 +47407,7 @@ local function makeRow(plr)
     spec.Text = "Spec"
     spec.Position = IS_MOBILE and UDim2.new(1 / 3, 2, 0, 48) or UDim2.new(1, -96, 0.5, -15)
     spec.BackgroundColor3 = scheme("OutlineColor", Color3.fromRGB(60, 60, 60))
+    spec.TextColor3 = Color3.new(1, 1, 1)
     spec.Parent = row
     spec.Activated:Connect(function()
         if spectating == plr then unspectate() else spectate(plr) end
@@ -47380,6 +47417,7 @@ local function makeRow(plr)
     follow.TextSize = 12
     follow.Position = IS_MOBILE and UDim2.new(0, 2, 0, 48) or UDim2.new(1, -144, 0.5, -15)
     follow.BackgroundColor3 = scheme("OutlineColor", Color3.fromRGB(60, 60, 60))
+    follow.TextColor3 = Color3.new(1, 1, 1)
     follow.Parent = row
     follow.Activated:Connect(function()
         if teleport.mode == "follow" and teleport.player == plr then stopTeleport("Stopped")
@@ -50104,6 +50142,7 @@ end)()
     arrGui.DisplayOrder = 38
     local pg = LP:FindFirstChildOfClass("PlayerGui")
     if pg then arrGui.Parent = pg end
+    NeverLose.Lib.themeroots[arrGui] = true
 
     local arrFrame = Instance.new("Frame")
     arrFrame.AnchorPoint, arrFrame.Position, arrFrame.Size = Vector2.new(1, 0), UDim2.new(1, -10, 0, IS_MOBILE and 38 or 14), UDim2.fromOffset(148, 280)
@@ -50127,17 +50166,21 @@ end)()
     }
     local arrPills = {}
     for i, sp in ipairs(ARRAY_ITEMS) do
+        local theme = NeverLose.Lib.theme
         local p = Instance.new("Frame")
         p.LayoutOrder, p.Size = i, UDim2.fromOffset(92, 18)
-        p.BackgroundColor3, p.BackgroundTransparency, p.BorderSizePixel, p.Visible = BG, 0.22, 0, false
+        p.BackgroundColor3, p.BackgroundTransparency, p.BorderSizePixel, p.Visible = theme.panel, 0.04, 0, false
+        local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0, 6); corner.Parent = p
+        local stroke = Instance.new("UIStroke"); stroke.Color, stroke.Transparency, stroke.Thickness, stroke.Parent = theme.line, 0.45, 1, p
         local bar = Instance.new("Frame")
-        bar.AnchorPoint, bar.Position, bar.Size = Vector2.new(1, 0), UDim2.new(1, 0, 0, 0), UDim2.new(0, 2, 1, 0)
-        bar.BackgroundColor3, bar.BorderSizePixel, bar.Parent = CRIMSON, 0, p
+        bar.AnchorPoint, bar.Position, bar.Size = Vector2.new(1, 0.5), UDim2.new(1, -4, 0.5, 0), UDim2.new(0, 2, 1, -8)
+        bar.BackgroundColor3, bar.BorderSizePixel, bar.Parent = theme.accent, 0, p
+        local barCorner = Instance.new("UICorner"); barCorner.CornerRadius = UDim.new(1, 0); barCorner.Parent = bar
         local l = Instance.new("TextLabel")
-        l.BackgroundTransparency, l.Position, l.Size = 1, UDim2.fromOffset(4, 0), UDim2.new(1, -10, 1, 0)
-        l.Font, l.TextSize, l.TextColor3, l.TextXAlignment = Enum.Font.Code, 10, WHITE, Enum.TextXAlignment.Right
+        l.BackgroundTransparency, l.Position, l.Size = 1, UDim2.fromOffset(8, 0), UDim2.new(1, -18, 1, 0)
+        l.Font, l.TextSize, l.TextColor3, l.TextXAlignment = Enum.Font.GothamMedium, 11, theme.text, Enum.TextXAlignment.Right
         l.Text = sp.text; l.Parent = p
-        p.Size = UDim2.fromOffset(math.max(58, #sp.text * 7 + 16), 17)
+        p.Size = UDim2.fromOffset(math.max(68, #sp.text * 7 + 22), 22)
         p.Parent = arrFrame
         arrPills[i] = { id = sp.id, frame = p }
     end
@@ -50350,6 +50393,7 @@ end)()
     end))
 
     table.insert(Cleanup, function()
+        NeverLose.Lib.themeroots[arrGui] = nil
         pcall(function() arrGui:Destroy() end)
     end)
 end)()
@@ -51992,21 +52036,25 @@ end)()
     end))
     table.insert(Cleanup, function() pcall(function() gui:Destroy() end) end)
 end)()
--- Brutal Minimalist Side-Attached 3D Preview Panel (Player | Aura | Sky | Car | Prn)
--- Matte pitch-black (#09090B), 1px charcoal borders (#222228), sharp corners, deep crimson accent (#D61F2C).
+-- Unified preview: the original character stage and the Austerity preview modes.
 ;(function()
-    local BG = Color3.fromRGB(9, 9, 11)
-    local SURF = Color3.fromRGB(14, 14, 17)
-    local BORDER = Color3.fromRGB(34, 34, 40)
-    local CRIMSON = Color3.fromRGB(214, 31, 44)
-    local WHITE = Color3.fromRGB(240, 240, 244)
-    local MUTED = Color3.fromRGB(128, 128, 140)
+    local theme = NeverLose.Lib.theme
+    local BG = Color3.fromRGB(8, 8, 13)
+    local SURF, BORDER, CRIMSON = theme.panel, theme.line, theme.accent
+    local WHITE, MUTED = theme.text, theme.dim
 
     local gui = Instance.new("ScreenGui")
     gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset = "AusterityESPPreview", false, true
     gui.DisplayOrder, gui.ZIndexBehavior = 150, Enum.ZIndexBehavior.Sibling
     local pg = LP:FindFirstChildOfClass("PlayerGui")
     if pg then gui.Parent = pg end
+    NeverLose.Lib.themeroots[gui] = true
+    local hostCanvas
+    table.insert(Cleanup, function()
+        if hostCanvas and Preview.Host == hostCanvas and Preview.DetachStage then pcall(Preview.DetachStage) end
+        NeverLose.Lib.themeroots[gui] = nil
+        pcall(function() gui:Destroy() end)
+    end)
 
     -- Narrow flush "<" / ">" handle attached to middle of Window.MainFrame right edge
     local tabHandle = Instance.new("TextButton")
@@ -52018,7 +52066,7 @@ end)()
     tabHandle.Text = ">"
     tabHandle.ZIndex = 20
     tabHandle.Parent = gui
-    local thCorner = Instance.new("UICorner"); thCorner.CornerRadius = UDim.new(0, 2); thCorner.Parent = tabHandle
+    local thCorner = Instance.new("UICorner"); thCorner.CornerRadius = UDim.new(0, 7); thCorner.Parent = tabHandle
     local thStroke = Instance.new("UIStroke"); thStroke.Color = BORDER; thStroke.Thickness = 1; thStroke.Parent = tabHandle
     tabHandle.Activated:Connect(function()
         if Toggles.ESP_Preview then Toggles.ESP_Preview:SetValue(not T("ESP_Preview")) end
@@ -52033,26 +52081,48 @@ end)()
     panel.BackgroundColor3, panel.BorderSizePixel = BG, 0
     panel.Active, panel.Visible = true, false
     panel.Parent = gui
-    local pCorner = Instance.new("UICorner"); pCorner.CornerRadius = UDim.new(0, 2); pCorner.Parent = panel
+    local pCorner = Instance.new("UICorner"); pCorner.CornerRadius = UDim.new(0, 8); pCorner.Parent = panel
     local pStroke = Instance.new("UIStroke"); pStroke.Color = BORDER; pStroke.Thickness = 1; pStroke.Parent = panel
 
-    -- Top minimal tab bar: Player | Aura | Sky | Car | Prn (draggable)
+    local title = Instance.new("Frame")
+    title.Size, title.BackgroundTransparency, title.BorderSizePixel, title.Active = UDim2.new(1, 0, 0, 40), 1, 0, true
+    title.Parent = panel
+    local titleIcon = Instance.new("TextLabel")
+    titleIcon.AnchorPoint, titleIcon.Position, titleIcon.Size = Vector2.new(0, 0.5), UDim2.new(0, 12, 0, 20), UDim2.fromOffset(16, 16)
+    titleIcon.BackgroundTransparency, titleIcon.TextColor3, titleIcon.TextSize = 1, CRIMSON, 14
+    titleIcon.Parent = title
+    NeverLose.ApplyIcon(titleIcon, "person")
+    local titleName = Instance.new("TextLabel")
+    titleName.AnchorPoint, titleName.Position, titleName.Size = Vector2.new(0, 0.5), UDim2.new(0, 34, 0, 20), UDim2.new(1, -70, 0, 14)
+    titleName.BackgroundTransparency, titleName.Font, titleName.TextSize, titleName.TextColor3 = 1, Enum.Font.GothamBold, 12, WHITE
+    titleName.TextXAlignment, titleName.TextTruncate, titleName.Text = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd, LP.DisplayName
+    titleName.Parent = title
+    local refresh = Instance.new("ImageButton")
+    refresh.AnchorPoint, refresh.Position, refresh.Size = Vector2.new(1, 0.5), UDim2.new(1, -12, 0, 20), UDim2.fromOffset(16, 16)
+    refresh.BackgroundTransparency, refresh.AutoButtonColor, refresh.ImageColor3 = 1, false, MUTED
+    refresh.Image = NeverLose.Lib.icons["refresh-cw"] and ("rbxassetid://" .. NeverLose.Lib.icons["refresh-cw"]) or ""
+    refresh.Parent = title
+    refresh.Activated:Connect(function() if Preview.Refresh then Preview.Refresh() end end)
+
     local userDragged = false
     local header = Instance.new("Frame")
-    header.Size = UDim2.new(1, 0, 0, 30)
+    header.Position, header.Size = UDim2.fromOffset(0, 40), UDim2.new(1, 0, 0, 30)
     header.BackgroundColor3, header.BorderSizePixel = SURF, 0
+    header.Active = true
     header.Parent = panel
     local hLine = Instance.new("Frame")
     hLine.Size, hLine.Position = UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -1)
     hLine.BackgroundColor3, hLine.BorderSizePixel, hLine.Parent = BORDER, 0, header
 
     local dragging, dragInput, dragStart, startPos = false, nil, nil, nil
-    header.InputBegan:Connect(function(input)
+    local function beginDrag(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging, dragInput, dragStart, startPos = true, input, input.Position, panel.Position
             userDragged = true
         end
-    end)
+    end
+    header.InputBegan:Connect(beginDrag)
+    title.InputBegan:Connect(beginDrag)
     track(UIS.InputChanged:Connect(function(input)
         if not dragging then return end
         local ok = input == dragInput or (dragInput and dragInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement)
@@ -52064,7 +52134,7 @@ end)()
         if input == dragInput then dragging, dragInput = false, nil end
     end))
 
-    local TAB_NAMES = { "Player", "Aura", "Sky", "Car", "Prn" }
+    local TAB_NAMES = { "Player", "ESP+", "Aura", "Sky", "Car", "Prn" }
     local activeTab = "Player"
     local tabButtons = {}
     local tabW = 1 / #TAB_NAMES
@@ -52073,7 +52143,7 @@ end)()
         b.Size = UDim2.new(tabW, 0, 1, -1)
         b.Position = UDim2.new((idx - 1) * tabW, 0, 0, 0)
         b.BackgroundTransparency, b.BorderSizePixel, b.AutoButtonColor = 1, 0, false
-        b.Font, b.TextSize, b.TextColor3, b.Text = Enum.Font.Code, IS_MOBILE and 10 or 11, MUTED, name
+        b.Font, b.TextSize, b.TextColor3, b.Text = Enum.Font.GothamMedium, IS_MOBILE and 9 or 10, MUTED, name
         b.Parent = header
         local ul = Instance.new("Frame")
         ul.Size, ul.Position = UDim2.new(0.76, 0, 0, 2), UDim2.new(0.12, 0, 1, -2)
@@ -52090,7 +52160,7 @@ end)()
     -- Secondary selector bar (used by Car & Sky tabs)
     local selBar = Instance.new("Frame")
     selBar.BackgroundTransparency = 1
-    selBar.Position, selBar.Size = UDim2.fromOffset(8, 36), UDim2.new(1, -16, 0, 22)
+    selBar.Position, selBar.Size = UDim2.fromOffset(8, 76), UDim2.new(1, -16, 0, 22)
     selBar.Visible = false
     selBar.Parent = panel
     local selPrev = Instance.new("TextButton")
@@ -52110,17 +52180,42 @@ end)()
     local slS = Instance.new("UIStroke"); slS.Color = BORDER; slS.Thickness = 1; slS.Parent = selLbl
     selLbl.Parent = selBar
 
-    -- Main preview viewport canvas (sharp 1px border, pitch-black stormy gradient)
     local canvas = Instance.new("Frame")
-    canvas.Position, canvas.Size = UDim2.fromOffset(8, 38), UDim2.new(1, -16, 1, -72)
+    canvas.Position, canvas.Size = UDim2.fromOffset(8, 78), UDim2.new(1, -16, 1, -112)
     canvas.BackgroundColor3, canvas.BorderSizePixel, canvas.ClipsDescendants = Color3.fromRGB(12, 14, 18), 0, true
     canvas.Active = true
     canvas.Parent = panel
+    hostCanvas = canvas
     local cStroke = Instance.new("UIStroke"); cStroke.Color = BORDER; cStroke.Thickness = 1; cStroke.Parent = canvas
     local cGrad = Instance.new("UIGradient")
     cGrad.Rotation = 90
     cGrad.Color = ColorSequence.new(Color3.fromRGB(18, 22, 28), Color3.fromRGB(9, 9, 11))
     cGrad.Parent = canvas
+
+    local hosted = false
+    if Preview.AttachStage and Preview.Model and Preview.IsVisible then
+        local ok, attached = pcall(Preview.AttachStage, canvas, panel)
+        hosted = ok and attached == true
+        if not hosted and Preview.Host == canvas and Preview.DetachStage then pcall(Preview.DetachStage) end
+        if not ok then warn("[Austerity] Preview attachment: " .. tostring(attached)) end
+    end
+    if hosted then
+        Preview.AdvancedStyle = function()
+            if not T("ESP_On") then return nil end
+            local boxColor = O("ESP_BoxCol") or WHITE
+            if T("RL_EspColors") then boxColor = Color3.fromRGB(255, 195, 45) end
+            return {
+                Enabled = true, Box = T("ESP_Box") or T("ESP_Corner"),
+                BoxStyle = T("ESP_Corner") and "Corner" or "Full", BoxColor = boxColor,
+                BoxThickness = O("ESP_Thick") or 1, BoxFilled = T("ESP_Fill"), FillIndependent = true,
+                FillColor = O("ESP_FillCol") or boxColor, FillTransparency = 1 - math.clamp(O("ESP_FillT") or 0.25, 0.05, 1),
+                Name = T("ESP_Name"), NameColor = O("ESP_NameCol") or WHITE,
+                DisplayName = T("ESP_DispName") and LP.DisplayName or LP.Name,
+                Distance = T("ESP_Dist"), DistanceColor = O("ESP_DistCol") or WHITE,
+                Skeleton = T("ESP_Skel"), SkeletonColor = O("ESP_SkelCol") or WHITE,
+            }
+        end
+    end
 
     -- Drag on canvas to rotate 3D preview manually
     local spinEnabled, spinDrag, spinIn, spinLastX, spinAngle = true, false, nil, 0, 18
@@ -52160,7 +52255,7 @@ end)()
     spinBtn.Parent = bottomBar
     spinBtn.Activated:Connect(function()
         spinEnabled = not spinEnabled
-        spinBtn.TextColor3 = spinEnabled and CRIMSON or MUTED
+        spinBtn.TextColor3 = spinEnabled and theme.accent or theme.dim
     end)
 
     -- Quick Aura toggle strip (visible only in Aura tab)
@@ -52437,7 +52532,9 @@ end)()
         end
     end)
     footerBtn.Activated:Connect(function()
-        if activeTab == "Car" then
+        if activeTab == "Player" and hosted then
+            if Preview.Refresh then Preview.Refresh() end
+        elseif activeTab == "Car" then
             vehStateIdx = (vehStateIdx % 3) + 1
         elseif activeTab == "Prn" then
             prFull = not prFull
@@ -52485,7 +52582,7 @@ end)()
         end
     end
 
-    local hue, uiTick = 0, 0
+    local hue, uiTick, auraWasActive = 0, 0, false
     track(RunService.RenderStepped:Connect(function(dt)
         if Unloaded then return end
         hue = (hue + dt * 0.25) % 1
@@ -52501,7 +52598,7 @@ end)()
             tabHandle.Position = UDim2.fromOffset(hx, hy)
             tabHandle.Visible = true
             tabHandle.Text = T("ESP_Preview") and "<" or ">"
-            thStroke.Color = T("ESP_Preview") and CRIMSON or BORDER
+            thStroke.Color = T("ESP_Preview") and theme.accent or theme.line
             if T("ESP_Preview") and not userDragged then
                 local px = pos.X + sz.X + tabHandle.AbsoluteSize.X + 2
                 if px + panelW > vp.X - 4 then px = vp.X - panelW - 4 end
@@ -52514,13 +52611,26 @@ end)()
 
         local showPanel = T("ESP_Preview") and menuOpen
         panel.Visible = showPanel
+        if hosted then
+            Preview.SetHostVisible(showPanel and activeTab == "Player")
+            Preview.AutoSpin = showPanel and activeTab == "Player" and spinEnabled
+        end
         if not showPanel then return end
+
+        local advancedTab = activeTab == "ESP+" or (activeTab == "Player" and not hosted)
+        pLayer.Visible = advancedTab or activeTab == "Aura"
+        espOverlay.Visible = advancedTab
+        skyLayer.Visible = activeTab == "Sky"
+        wLayer.Visible = activeTab == "Car" or activeTab == "Prn"
+        auraStrip.Visible = activeTab == "Aura"
+        footerBtn.Visible = activeTab ~= "Aura"
+        spinBtn.Visible = activeTab ~= "Aura"
 
         if spinEnabled and not spinDrag then
             spinAngle = (spinAngle + dt * 26) % 360
         end
         local rad = math.rad(spinAngle)
-        if (activeTab == "Player" or activeTab == "Aura") and pCam and pCenter and pDist then
+        if (advancedTab or activeTab == "Aura") and pCam and pCenter and pDist then
             pCam.CFrame = CFrame.lookAt(pCenter + Vector3.new(math.sin(rad) * pDist, pDist * 0.14, math.cos(rad) * pDist), pCenter)
         elseif (activeTab == "Car" or activeTab == "Prn") and wCam and wCenter and wDist then
             wCam.CFrame = CFrame.lookAt(wCenter + Vector3.new(math.sin(rad) * wDist, wDist * 0.28, math.cos(rad) * wDist), wCenter)
@@ -52528,6 +52638,7 @@ end)()
 
         -- Live 3D Auras inside Preview Panel (shown in Aura tab)
         local inAura = activeTab == "Aura"
+        if inAura or auraWasActive then
         local hatOn = inAura and T("CFX_Hat")
         local hatCol = T("CFX_HatRainbow") and rgb or (O("CFX_HatCol") or CRIMSON)
         for i, p in ipairs(pHat) do
@@ -52569,6 +52680,8 @@ end)()
                 a.part.Color = aCol
             end
         end
+        end
+        auraWasActive = inAura
 
         uiTick = uiTick + dt
         if uiTick < 0.12 then return end
@@ -52576,24 +52689,21 @@ end)()
 
         for name, tb in pairs(tabButtons) do
             local sel = name == activeTab
-            tb.btn.TextColor3 = sel and WHITE or MUTED
+            tb.btn.TextColor3 = sel and theme.text or theme.dim
+            tb.ul.BackgroundColor3 = theme.accent
             tb.ul.Visible = sel
         end
 
         local hasSelBar = (activeTab == "Car" or activeTab == "Sky")
         selBar.Visible = hasSelBar
-        canvas.Position = UDim2.fromOffset(8, hasSelBar and 64 or 38)
-        canvas.Size = UDim2.new(1, -16, 1, hasSelBar and -98 or -72)
+        canvas.Position = UDim2.fromOffset(8, hasSelBar and 104 or 78)
+        canvas.Size = UDim2.new(1, -16, 1, hasSelBar and -138 or -112)
 
-        pLayer.Visible = (activeTab == "Player" or activeTab == "Aura")
-        espOverlay.Visible = (activeTab == "Player")
-        skyLayer.Visible = (activeTab == "Sky")
-        wLayer.Visible = (activeTab == "Car" or activeTab == "Prn")
-        auraStrip.Visible = (activeTab == "Aura")
-        footerBtn.Visible = (activeTab ~= "Aura")
-        spinBtn.Visible = (activeTab ~= "Aura")
-
-        if activeTab == "Player" or activeTab == "Aura" then
+        if activeTab == "Player" and hosted then
+            footerBtn.Text = T("ESP_On") and "Advanced ESP // live" or "ESP // live"
+            local character = Preview.Model and Preview.Model()
+            applyPreviewChams(character, T("ESP_On") and T("ESP_Cham"), O("ESP_ChamFill") or CRIMSON, O("ESP_ChamOut") or WHITE, O("ESP_ChamFillT") or 0.5, O("ESP_ChamOutT") or 0)
+        elseif advancedTab or activeTab == "Aura" then
             local myChar = LP.Character
             if myChar and pRenderedChar ~= myChar then
                 pRenderedChar = myChar
@@ -52613,14 +52723,14 @@ end)()
                     else p.Material, p.Color = orig[1], orig[2] end
                 end
             end
-            applyPreviewChams(pShell, (activeTab == "Player") and T("ESP_Cham"), O("ESP_ChamFill") or CRIMSON, O("ESP_ChamOut") or WHITE, O("ESP_ChamFillT") or 0.5, O("ESP_ChamOutT") or 0)
+            applyPreviewChams(pShell, advancedTab and T("ESP_Cham"), O("ESP_ChamFill") or CRIMSON, O("ESP_ChamOut") or WHITE, O("ESP_ChamFillT") or 0.5, O("ESP_ChamOutT") or 0)
 
             if activeTab == "Aura" then
                 for id, ab in pairs(auraBtns) do
                     local on = T(id)
-                    ab.btn.BackgroundColor3 = on and Color3.fromRGB(36, 12, 16) or SURF
-                    ab.btn.TextColor3 = on and WHITE or MUTED
-                    ab.stroke.Color = on and CRIMSON or BORDER
+                    ab.btn.BackgroundColor3 = on and theme.head or theme.panel
+                    ab.btn.TextColor3 = on and theme.text or theme.dim
+                    ab.stroke.Color = on and theme.accent or theme.line
                 end
             else
                 footerBtn.Text = "ESP // " .. (Config.ActiveRoleMode():sub(1, 18))
@@ -52761,7 +52871,6 @@ end)()
             wTextLbl.TextColor3 = O("PR_TextCol") or Color3.fromRGB(120, 255, 140)
         end
     end))
-    table.insert(Cleanup, function() pcall(function() gui:Destroy() end) end)
 end)()
 local errored = {}
 local function safe(name, fn)
