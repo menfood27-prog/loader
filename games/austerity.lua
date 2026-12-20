@@ -4938,17 +4938,41 @@ function visualsui:window(cfg)
 
 		table.insert(visualsui.heads, head)
 		visualsui.linkhead(head)
+		local languageButton = new("TextButton", {
+			Name = "PhoneixeLanguage",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, visualsui.mobile and -76 or -43, 0.5, 1),
+			Size = UDim2.fromOffset(56, 24),
+			BackgroundColor3 = th.head, BorderSizePixel = 0,
+			Font = Enum.Font.GothamBold, Text = "EN / RU", TextSize = 10,
+			TextColor3 = th.text, ZIndex = 9,
+		}, quest)
+		round(languageButton, 6)
+		if visualsui.RegisterLanguageButton then visualsui:RegisterLanguageButton(languageButton) end
+		conn(languageButton.Activated, function()
+			if visualsui.SetLanguage then
+				visualsui:SetLanguage(visualsui.Language == "RU" and "EN" or "RU")
+			end
+		end)
 
 		local function sift(raw)
-			local q = string.match(string.lower(raw or ""), "^%s*(.-)%s*$") or ""
+			local function folded(value)
+				if visualsui.LocaleLower then return visualsui:LocaleLower(value) end
+				return string.lower(value or "")
+			end
+			local function matches(value, query)
+				if string.find(folded(value), query, 1, true) then return true end
+				return visualsui.Translate and string.find(folded(visualsui:Translate(value)), query, 1, true) ~= nil
+			end
+			local q = string.match(folded(raw or ""), "^%s*(.-)%s*$") or ""
 			local hits = 0
 
 			for _, cd in next, cards do
-				local own = q == "" or string.find(string.lower(cd.name), q, 1, true) ~= nil
+				local own = q == "" or matches(cd.name, q)
 				local any, moved = false, false
 
 				for _, rw in next, cd.rows do
-					local direct = q ~= "" and string.find(string.lower(rw.name), q, 1, true) ~= nil
+					local direct = q ~= "" and matches(rw.name, q)
 					local ok = own or direct
 
 					if rw.row.Visible ~= ok then
@@ -4989,6 +5013,7 @@ function visualsui:window(cfg)
 			end
 
 			lit = v
+			languageButton.Visible = not v
 
 			for _, b in next, head.links do
 				b.Visible = not v
@@ -11569,6 +11594,10 @@ function visualsui:window(cfg)
 			local function sieve()
 				revision += 1
 				table.clear(view)
+				local function folded(value)
+					if visualsui.LocaleLower then return visualsui:LocaleLower(value) end
+					return string.lower(value or "")
+				end
 
 				if query == "" then
 					for i = 1, #data do
@@ -11578,7 +11607,9 @@ function visualsui:window(cfg)
 					for i = 1, #data do
 						local e = data[i]
 
-						if string.find(string.lower(e.label), query, 1, true) or string.find(string.lower(e.name), query, 1, true) then
+						local translated = visualsui.Translate and visualsui:Translate(e.label) or e.label
+						if string.find(folded(e.label), query, 1, true) or string.find(folded(e.name), query, 1, true)
+							or string.find(folded(translated), query, 1, true) then
 							view[#view + 1] = e
 						end
 					end
@@ -11641,7 +11672,8 @@ function visualsui:window(cfg)
 				end)
 
 				conn(field:GetPropertyChangedSignal("Text"), function()
-					local q = string.lower(string.match(field.Text, "^%s*(.-)%s*$") or "")
+					local text = string.match(field.Text, "^%s*(.-)%s*$") or ""
+					local q = visualsui.LocaleLower and visualsui:LocaleLower(text) or string.lower(text)
 
 					if q == query then
 						return
@@ -15507,10 +15539,12 @@ function NeverLose:CreateNotification()
 	return {
 		new = function(c)
 			c = c or {};
+			local title, text = c.Title or NeverLose.Brand, c.Content or "";
+			if type(lib.Translate) == "function" then title, text = lib:Translate(title), lib:Translate(text) end;
 
 			lib:notify({
-				title = c.Title or NeverLose.Brand,
-				text = c.Content or "",
+				title = title,
+				text = text,
 				icon = NeverLose.IconName(c.Icon or "info"),
 				life = c.Duration or 5,
 			});
@@ -19313,6 +19347,971 @@ local Window = NeverLose:CreateWindow({
 	Keybind = "RightShift",
 });
 
+do
+	local lib, root = NeverLose.Lib, Window.Frame;
+	local env = type(getgenv) == "function" and getgenv() or _G;
+	local translations = {};
+	local data = [==[
+VISUALS	ВИЗУАЛЫ
+PLAYER	ИГРОК
+MISC	ПРОЧЕЕ
+CHAT	ЧАТ
+Visuals	Визуалы
+visuals	Визуалы
+Player	Игрок
+Players	Игроки
+World	Мир
+Effects	Эффекты
+Interface	Интерфейс
+Auras	Ауры
+Aura	Аура
+Trails	Следы
+Trail	След
+Cosmetics	Косметика
+Models	Модели
+Model Changer	Замена моделей
+Character	Персонаж
+General	Основное
+Emotes	Эмоции
+Animations	Анимации
+Helpers	Помощники
+Music	Музыка
+Playback	Воспроизведение
+Anti	Защита
+Menu	Меню
+Settings	Настройки
+Keybind	Клавиши
+Home	Главная
+Objects	Объекты
+Extras	Дополнительно
+Aim assist	Помощь при прицеливании
+Silent Aim	Тихое прицеливание
+Step TP	Пошаговая телепортация
+Auto Farm	Автофарм
+Search	Поиск
+search	поиск
+Search emotes...	Поиск эмоций...
+Search packs...	Поиск наборов...
+Search player	Поиск игрока
+Name or display name...	Имя или отображаемое имя...
+Exact username	Точное имя игрока
+Name without .json	Имя без .json
+Enabled	Включено
+Enable ESP	Включить ESP
+Use Salad ESP	Использовать Salad ESP
+Use Advanced ESP	Использовать Advanced ESP
+Disable both ESP renderers	Отключить оба варианта ESP
+ESP renderer: choose one to avoid duplicate player overlays.	Выберите один вариант ESP, чтобы не дублировать отображение игроков.
+ESP distance diagnostic	Проверка дистанции ESP
+Live ESP Preview panel	Предпросмотр ESP
+Open / Close ESP Preview	Открыть / закрыть предпросмотр ESP
+Advanced ESP	Расширенный ESP
+Advanced Drawings	Расширенное отображение
+Advanced Chams	Расширенная подсветка
+Advanced Style	Расширенный стиль
+Salad ESP	Salad ESP
+Box	Рамка
+2D Box	2D-рамка
+3D Box	3D-рамка
+3D box	3D-рамка
+1. Box	1. Рамка
+2. Corner box	2. Угловая рамка
+3. Box fill	3. Заполнение рамки
+4. Name	4. Имя
+5. Health bar	5. Полоса здоровья
+6. Distance	6. Дистанция
+7. Tracer	7. Линия
+8. Skeleton	8. Скелет
+9. Head dot	9. Точка головы
+10. Chams (Highlight)	10. Подсветка
+Box color	Цвет рамки
+Fill	Заполнение
+Filled	С заполнением
+Fill color	Цвет заполнения
+Fill opacity	Непрозрачность заполнения
+Fill transparency	Прозрачность заполнения
+Outline	Контур
+Outline color	Цвет контура
+Outline Opacity	Непрозрачность контура
+Outline transparency	Прозрачность контура
+Name	Имя
+Names	Имена
+Name color	Цвет имени
+Distance	Дистанция
+Distance color	Цвет дистанции
+Health	Здоровье
+Health bar	Полоса здоровья
+    Health number	    Число здоровья
+Skeleton	Скелет
+Skeleton color	Цвет скелета
+Head	Голова
+Head dot color	Цвет точки головы
+Line	Линия
+Lines	Линии
+Line color	Цвет линии
+Line thickness	Толщина линии
+Tracer color	Цвет трассера
+Tracer origin	Начало трассера
+Bullet Tracers	Трассеры пуль
+Bullet tracers	Трассеры пуль
+My shots	Мои выстрелы
+Other players' shots	Выстрелы других игроков
+My tracer color	Цвет моего трассера
+Other tracer color	Цвет чужого трассера
+Chams	Подсветка
+Chams (Highlight)	Подсветка (Highlight)
+Chams (item look)	Подсветка предметов
+Glow Chams	Свечение подсветки
+Material Chams	Материал подсветки
+Gun Chams	Подсветка оружия
+Item Chams	Подсветка предметов
+Off-screen Arrows	Стрелки за экраном
+Offscreen arrows (OOF radar)	Стрелки за экраном
+Arrows radius	Радиус стрелок
+Role-based ESP colors	Цвета ESP по ролям
+Visible check colors	Цвета по видимости
+Visible color	Цвет видимой цели
+Visible targets only	Только видимые цели
+Hide same-team players	Скрывать игроков команды
+Max chams (nearest)	Максимум подсветок (ближайшие)
+Highlight budget	Лимит подсветки
+Box when Highlight slots are full	Рамка, когда лимит подсветки исчерпан
+No script distance limit. Only loaded players can be shown.	Лимита дистанции нет. Отображаются только загруженные игроки.
+No script distance limit. Only loaded tools can be shown.	Лимита дистанции нет. Отображаются только загруженные предметы.
+No script distance limit; only loaded printers can be shown.	Лимита дистанции нет. Отображаются только загруженные принтеры.
+No script distance limit; only loaded vehicles can be shown.	Лимита дистанции нет. Отображается только загруженный транспорт.
+Only streamed-in vehicles can be displayed. Distant AlwaysOnTop Chams also uses a 2D box.	Отображается только загруженный транспорт. Для далёкого транспорта также показывается 2D-рамка.
+Vehicles	Транспорт
+Vehicle ESP	ESP транспорта
+Vehicle chams	Подсветка транспорта
+Vehicle name	Название транспорта
+Vehicle text	Текст транспорта
+Vehicle text color	Цвет текста транспорта
+Vehicle fill color	Цвет заполнения транспорта
+Vehicle outline color	Цвет контура транспорта
+Vehicle flight (driver)	Полёт транспорта (водитель)
+Vehicle flight speed	Скорость полёта транспорта
+Vehicle noclip (flight)	Проход транспорта сквозь объекты
+Vehicle Speed Multiplier	Множитель скорости транспорта
+Vehicle FlyFling (No-Spin)	Полёт транспорта без вращения
+Vehicle flight: sit in the driver seat; controls match Flight. Tilt the camera to climb on mobile.	Сядьте за руль. Управление как при полёте; для набора высоты на телефоне наклоните камеру.
+Only unlocked vehicles	Только открытый транспорт
+Hide the vehicle I'm in	Скрыть мой транспорт
+Lock status (OPEN/LOCKED)	Статус замка
+Locked color	Цвет закрытого
+Unlocked fill color	Цвет открытого
+Green color when unlocked	Зелёный цвет открытого
+Occupied fill color	Цвет занятого
+Other color when occupied	Другой цвет занятого
+Printer chams	Подсветка принтеров
+Printer fill color	Цвет заполнения принтера
+Printer outline color	Цвет контура принтера
+Printer text	Текст принтера
+Printer text color	Цвет текста принтера
+Money printer ESP	ESP денежных принтеров
+Money printers	Денежные принтеры
+Money Printers	Денежные принтеры
+Money inside	Денег внутри
+Only full printers	Только заполненные принтеры
+Hide destroyed printers	Скрывать уничтоженные принтеры
+Hide my printers	Скрывать мои принтеры
+Full printer fill color	Цвет заполненного принтера
+Other color when full	Другой цвет заполненного
+Status (full / overclocked / locked)	Статус (полный / разогнан / закрыт)
+Ground items	Предметы на земле
+Dropped Items	Выброшенные предметы
+Dropped tools	Выброшенные инструменты
+Dropped Gun	Выброшенное оружие
+Item frame box	Рамка предмета
+Held item (in hands)	Предмет в руках
+Show held item	Показывать предмет в руках
+Show car model for keys	Показывать модель машины у ключей
+World & Quality of Life	Мир и удобство
+World Shaders (Animated)	Шейдеры мира
+World Shaders	Шейдеры мира
+Shader preset	Пресет шейдера
+Shaders	Шейдеры
+Shader error; check console.	Ошибка шейдера. Проверьте консоль.
+Lighting	Освещение
+Fullbright	Полная яркость
+Brightness	Яркость
+Ambient	Окружающий свет
+Color Grade	Цветокоррекция
+Contrast	Контраст
+Saturation	Насыщенность
+Exposure	Экспозиция
+Atmosphere	Атмосфера
+Haze	Дымка
+Fog	Туман
+Remove fog	Убрать туман
+Disable shadows (FPS)	Отключить тени (FPS)
+Bloom	Свечение
+Bloom glow	Сила свечения
+Bloom without preset	Свечение без пресета
+Blur	Размытие
+Glow	Свечение
+Intensity	Интенсивность
+Sky & Atmosphere (Animated)	Небо и атмосфера
+Sky preset	Пресет неба
+Skybox	Небо
+Star count	Количество звёзд
+Sun / Moon	Солнце / Луна
+Sun rays	Солнечные лучи
+Sun Rays	Солнечные лучи
+Sun rays strength	Сила солнечных лучей
+Clock	Время
+Clock time	Время суток
+Time Change	Изменение времени
+Override time of day	Изменять время суток
+Custom world tint	Свой цвет мира
+World tint	Цвет мира
+Weather	Погода
+Weather FX (Animated)	Эффекты погоды
+Enable weather	Включить погоду
+Weather color	Цвет погоды
+Density	Плотность
+Particle Size	Размер частиц
+Particle size	Размер частиц
+Wind	Ветер
+Body Auras (Animated)	Ауры персонажа
+Enable body aura	Включить ауру персонажа
+Aura density	Плотность ауры
+Aura style	Стиль ауры
+Override aura color	Задать цвет ауры
+Custom aura color	Цвет ауры
+Walk Trails (Animated)	Следы при движении
+Enable walk trail	Включить след
+Trail style	Стиль следа
+Trail lifetime	Длительность следа
+Trail custom color	Цвет следа
+Custom trail color	Цвет следа
+Hat, Ring & Self Chams	Шляпа, кольцо и подсветка
+Character material	Материал персонажа
+Self character chams	Подсветка своего персонажа
+Self chams color	Цвет подсветки персонажа
+China Hat	Китайская шляпа
+China Hat (3D glow)	Китайская шляпа (3D)
+China Hat color	Цвет шляпы
+Rainbow China Hat	Радужная шляпа
+Ground ring / halo	Кольцо на земле
+Ring color	Цвет кольца
+Ring radius	Радиус кольца
+Custom Colors	Свои цвета
+Custom Color	Свой цвет
+Custom color	Свой цвет
+Color	Цвет
+Opacity	Непрозрачность
+Transparency	Прозрачность
+Size	Размер
+Speed	Скорость
+Amount	Значение
+Radius	Радиус
+Width	Ширина
+Height	Высота
+Length	Длина
+Lifetime	Время жизни
+Duration	Длительность
+Rate	Частота
+Rotation	Вращение
+Type	Тип
+Style	Стиль
+Material	Материал
+Texture	Текстура
+Target	Цель
+Target player	Целевой игрок
+Target part	Часть тела цели
+Target selection	Выбор цели
+Target filters	Фильтры цели
+Targeting	Прицеливание
+Prediction	Предсказание
+Predict movement	Предсказывать движение
+Prediction time	Время предсказания
+Camera	Камера
+Camera FOV	Угол обзора камеры
+Field of View	Угол обзора
+FOV changer	Изменение угла обзора
+Camera speed	Скорость камеры
+Free camera	Свободная камера
+Camera, Weapon Skin & X-Ray	Камера, вид оружия и X-Ray
+3rd person offset	Смещение от третьего лица
+Offset X (right)	Смещение X (вправо)
+Offset Y (up)	Смещение Y (вверх)
+Offset Z (back)	Смещение Z (назад)
+Unlock max camera zoom	Снять ограничение масштаба камеры
+Weapon / Tool skin	Вид оружия / инструмента
+Weapon material	Материал оружия
+Weapon skin color	Цвет оружия
+Rainbow weapon	Радужное оружие
+World X-Ray (see through walls)	X-Ray мира (сквозь стены)
+X-Ray transparency	Прозрачность X-Ray
+Crosshair	Прицел
+crosshair	прицел
+Crosshair color	Цвет прицела
+Crosshair size	Размер прицела
+Crosshair renderer: select Salad or Advanced.	Выберите вариант прицела: Salad или Advanced.
+    Hide peaceful / civilian status	    Скрывать статус мирного жителя
+    Reveal disguise [MASK]	    Показывать маскировку [MASK]
+    Role / Wanted / Bounty	    Роль / розыск / награда
+1. Select Items & Auto Farm	1. Выбор предметов и автофарм
+2. Keep / Save Weapons	2. Сохранение предметов и оружия
+3D Visuals Studio (Tap & Spin)	3D-студия визуалов
+Activation	Активация
+Active mode	Активный режим
+Add button	Добавить кнопку
+Add ping to prediction	Добавить пинг к предсказанию
+Auto adapts Silent Aim, Aim Assist & ESP to your current job.	Подстраивать Silent Aim, Aim Assist и ESP под текущую роль.
+Auto-scale text by distance	Менять размер текста по дистанции
+Auto-scales with distance & hides 3D models in dense crowds.	Менять масштаб по дистанции и скрывать 3D-модели в толпе.
+Avatar list is unavailable; enter an exact username above.	Список аватаров недоступен. Введите точное имя выше.
+Background Stars	Звёзды на фоне
+Backtrack	Предыдущее положение
+Bar	Полоса
+BHop boost speed	Скорость распрыжки
+Bind selected to aim	Привязать выбранного к прицелу
+Bind: None	Привязка: нет
+Bright Meteors	Яркие метеоры
+Bullets	Пули
+Bunny Hop (auto momentum)	Распрыжка
+Burst	Вспышка
+Car Nitro Boost (Bindable)	Нитро транспорта
+Car speed boost	Ускорение транспорта
+Centre offset X	Смещение центра X
+Centre offset Y	Смещение центра Y
+Character unavailable	Персонаж недоступен
+Clear aim binding	Убрать привязку цели
+Clear exclusions	Очистить исключения
+Clear whitelist	Очистить белый список
+Code	Код
+Combat & Vehicle Pro (v35)	Бой и транспорт (v35)
+Constellations	Созвездия
+Cooldown per hop	Задержка между прыжками
+Crook: also target armed civilians	Преступник: выбирать также вооружённых гражданских
+Cursor	Курсор
+Cursor In Game	Курсор в игре
+Cursor Size	Размер курсора
+Custom Cursor	Свой курсор
+Dash / Blink Forward (Bindable)	Рывок вперёд
+Dash distance	Дистанция рывка
+Deadzone	Мёртвая зона
+Delay	Задержка
+Depth mode	Режим глубины
+Disable game assist while aiming	Отключить игровую помощь при прицеливании
+Distant graphics	Дальняя графика
+Dot size	Размер точки
+Drag 3D avatar to rotate. Tap badges directly on your character to toggle FX live!	Поверните 3D-аватар и нажмите значки, чтобы переключить эффекты.
+Drag in Move mode; save positions with the shared config.	Переместите в режиме движения и сохраните позиции в конфиге.
+Drawing API unavailable: names, distance and Chams remain available.	Drawing API недоступен. Имена, дистанция и подсветка остаются доступны.
+Drift	Смещение
+Driver	Водитель
+e.g. Bank, Base, Roof	Например: Bank, Base, Roof
+e.g. rifle	Например: rifle
+Enable Alt hotkeys	Включить горячие клавиши Alt
+Enable custom keybinds	Включить свои привязки клавиш
+Equip Best Weapon (Bindable)	Взять лучшее оружие
+Equip TP Tool (PC)	Взять инструмент TP (ПК)
+Exclude selected player	Исключить выбранного игрока
+Fade	Затухание
+Fade Color	Цвет затухания
+Fade out	Плавное исчезновение
+Fall Speed	Скорость падения
+Feature	Функция
+Flight: WASD or thumbstick moves relative to the camera. PC: Space / E rises, Q / Ctrl descends.	Полёт: WASD или стик относительно камеры. На ПК Space / E — вверх, Q / Ctrl — вниз.
+Fling power	Сила отбрасывания
+Flip Vehicle Upright (Bindable)	Перевернуть транспорт на колёса
+Follow speed	Скорость следования
+Game aim compatibility	Совместимость прицеливания с игрой
+Gap	Промежуток
+Ghost	Призрак
+Glyph	Значок
+Glyphs	Значки
+Grow	Рост
+Gun	Оружие
+Gun Circle	Круг оружия
+Guns	Оружие
+Hairless	Без волос
+Head Size	Размер головы
+Headless	Без головы
+Hide Default	Скрыть стандартное
+hide original	скрыть оригинал
+Hit targets inside vehicles	Выбирать цели в транспорте
+Hitmarker sound on target hit	Звук попадания
+Hooked methods	Подключённые методы
+hotkeys	горячие клавиши
+Icon	Значок
+idle	ожидание
+Ignore forcefield	Игнорировать силовое поле
+Ignore forcefields	Игнорировать силовые поля
+Ignore players in prison	Игнорировать игроков в тюрьме
+Ignore same gang	Игнорировать свою банду
+Impact dot	Точка попадания
+Input	Ввод
+Instant Car Brake	Мгновенный тормоз
+Instant ProximityPrompt (0s hold)	Мгновенное взаимодействие
+Instant Respawn (Bindable)	Мгновенное возрождение
+Instant TP Tool	Инструмент мгновенного TP
+Integrated features failed	Ошибка встроенных функций
+Job / Role modes	Режимы работы / роли
+Jump / Land	Прыжок / приземление
+Jump Circle	Круг прыжка
+Keyboard	Клавиатура
+Knives	Ножи
+Korblox Leg	Нога Korblox
+Label	Подпись
+Land Circle	Круг приземления
+Layer	Слой
+Legacy config name	Имя старого конфига
+Life	Время жизни
+Line and name of target	Линия и имя цели
+Link	Ссылка
+Loaded dropped Tools; the list may include non-weapons.	Загруженные выброшенные инструменты; список может включать не оружие.
+Loaded printers: preview, money and lock state.	Загруженные принтеры: модель, деньги и замок.
+Loaded vehicles at any distance; lock status shown & unlimited TP.	Загруженный транспорт, статус замка и телепорт.
+Look sensitivity	Чувствительность обзора
+Loop	Повтор
+Max Stars	Максимум звёзд
+Menu theme and keybind are available in Salad settings.	Тема и клавиша меню находятся в настройках Salad.
+Method probe	Проверка метода
+Methods / Debug	Методы / диагностика
+Model / Icon size	Размер модели / значка
+Movement & Fun (BHop + InfJump + LowGrav)	Движение: распрыжка, прыжок и гравитация
+Name filter	Фильтр по имени
+Neon Burst	Неоновая вспышка
+Nitro boost strength	Сила нитро
+No Accessories	Без аксессуаров
+no configs yet	конфигов пока нет
+No Zoom Limit	Без ограничения масштаба
+Object list unavailable in this interface.	Список объектов недоступен в этом интерфейсе.
+Objects per frame	Объектов за кадр
+Offset	Смещение
+Offset above target	Смещение над целью
+Offset behind target	Смещение за целью
+Offset X	Смещение X
+Offset Y	Смещение Y
+On Ground	На земле
+One-Tap Presets	Быстрые пресеты
+Only while armed	Только с оружием
+Origin report	Отчёт о начале луча
+Owner	Владелец
+Owner ID (optional)	ID владельца (необязательно)
+Palette	Палитра
+Panic / Legit Mode	Быстрое отключение
+Panic / Legit Switch (Bindable)	Быстрое отключение функций
+Pause while hub menu is open	Пауза при открытом меню
+Physics, AirWalk & Click-Del	Физика, ходьба по воздуху и удаление
+Police: also target armed players	Полиция: выбирать и вооружённых игроков
+Position	Позиция
+Preset	Пресет
+Probe report	Отчёт проверки
+Probe reset	Сброс проверки
+Provider	Провайдер
+Proximity Warning (player behind/near)	Предупреждение об игроке поблизости
+Quick dropdown	Быстрый список
+Rainbow	Радуга
+Raw limb bounds (loose)	Границы конечностей
+Ray origin tolerance	Допуск начала луча
+Real Star Colors	Реальные цвета звёзд
+Reload Stickers	Обновить стикеры
+Remove binding	Удалить привязку
+Remove button	Удалить кнопку
+Remove selected exclusion	Убрать выбранное исключение
+Respawn has a PC Keybind & Mobile Touch Button in the Keybind tab.	Для возрождения доступны клавиша на ПК и кнопка на телефоне.
+Restore all deleted parts	Восстановить удалённые детали
+Restores game settings when aim is disabled or the hub unloads.	Восстанавливает игровые настройки при отключении или выгрузке меню.
+Right Shift toggles the menu. Use the Austerity mobile button on touch devices.	Right Shift открывает меню. На телефоне используйте кнопку Austerity.
+Roll	Поворот
+Salad_ code or config text	Код Salad_ или текст конфига
+See the console for the startup error.	Ошибка запуска показана в консоли.
+Seek	Позиция
+Selected color	Выбранный цвет
+Share Effects	Поделиться эффектами
+Shooting Stars	Падающие звёзды
+Show	Показать
+Show Active Modules HUD (top-right)	Показать активные функции справа сверху
+Show Step TP progress bar	Показывать прогресс пошагового TP
+Show Values	Показать значения
+Shower Preset	Пресет дождя
+Silent aim key	Клавиша Silent Aim
+Skin	Облик
+Skinchanger	Смена облика
+Smart crowd declutter	Уменьшать загромождение в толпе
+Source	Источник
+Spawn Rate	Частота появления
+Spec	Наблюдать
+Spin	Вращение
+Spin speed	Скорость вращения
+Spread	Разброс
+Stage	Этап
+Star Colors	Цвета звёзд
+Star Heads	Звёздные головы
+Star Labels	Подписи звёзд
+Starfall	Звездопад
+Stars	Звёзды
+Step distance	Дистанция шага
+Sticker	Стикер
+Tail Color	Цвет хвоста
+Tap/Click Delete Obstacle (client)	Удалять препятствие нажатием (локально)
+Test Circle	Проверить круг
+Test Connection	Проверить соединение
+Thickness	Толщина
+Threshold	Порог
+Time	Время
+Title	Название
+Token	Токен
+Trade	Обмен
+Turn ALL Off (Clean)	Выключить все функции
+Twinkle	Мерцание
+Undo last deleted part	Восстановить последнюю деталь
+View	Вид
+Walk speed is capped at 30; jump power is capped at 58. JumpHeight rigs use the equivalent height.	Скорость ограничена 30, сила прыжка — 58.
+Wallcheck controls target visibility only; it does not change weapon or server collision.	Проверка стены влияет только на видимость цели.
+Weapon method and game compatibility are unverified.	Совместимость метода оружия с игрой не проверена.
+Weld	Соединение
+Default	По умолчанию
+Off (Default)	Выключено (по умолчанию)
+Self	Себе
+Other	Другие
+All	Все
+Always	Всегда
+Right mouse held	Удержание правой кнопки мыши
+Random	Случайно
+Standing	Стоя
+Walking	Ходьба
+Running	Бег
+Jumping	Прыжок
+Disabled	Отключено
+Open	Открыть
+Close	Закрыть
+Clear	Очистить
+Cancel	Отмена
+Save	Сохранить
+Load	Загрузить
+Delete	Удалить
+Remove	Удалить
+Add	Добавить
+Selected	Выбрано
+Selection	Выбор
+Sunset Glow	Закат
+Cyberpunk Night	Киберпанк: ночь
+Halloween Fog	Хэллоуинский туман
+Winter Frost	Зимний иней
+Anime Pastel	Аниме-пастель
+Horror Dark	Мрак
+RTX Warm	Тёплый свет
+Starry Night	Звёздная ночь
+Purple Nebula	Фиолетовая туманность
+Sunset Clouds	Облака на закате
+Deep Space	Космос
+Blood Moon	Кровавая луна
+Snow	Снег
+Rain	Дождь
+Blossom (Sakura)	Лепестки сакуры
+Fireflies	Светлячки
+Embers	Искры
+Ash	Пепел
+Matrix	Матрица
+Sparkles	Искры
+Flames	Пламя
+Sakura	Сакура
+Frost	Иней
+Void	Пустота
+Aurora	Аврора
+Inferno	Инферно
+Neon Cyber	Неоновый кибер
+Custom	Свой
+ForceField	Силовое поле
+Neon	Неон
+Glass	Стекло
+SmoothPlastic	Гладкий пластик
+Angelic	Ангельская
+Tornado	Торнадо
+Comet	Комета
+Angel	Ангел
+Starlight	Звёздный свет
+Heavenly	Небесная
+Ribbon	Лента
+Flow	Поток
+Star	Звезда
+Use Salad crosshair	Использовать прицел Salad
+Use Advanced crosshair	Использовать прицел Advanced
+Disable both crosshairs	Отключить оба прицела
+Custom crosshair	Свой прицел
+Rainbow crosshair	Радужный прицел
+FOV	Поле обзора
+FOV color	Цвет FOV
+FOV opacity	Непрозрачность FOV
+FOV radius	Радиус FOV
+FOV size	Размер FOV
+Use FOV	Использовать FOV
+Show FOV circle	Показывать круг FOV
+Recolor FOV while locked	Менять цвет FOV при захвате
+Radar range	Дальность радара
+Radar size	Размер радара
+2D Minimap radar	2D-радар
+Radar: show vehicles & printers	Радар: транспорт и принтеры
+HUD, Radar & Crosshair	HUD, радар и прицел
+HUD	HUD
+Watermark	Водяной знак
+Keybind List	Список клавиш
+Menu Keybind	Клавиша меню
+Menu Size	Размер меню
+Mobile buttons	Кнопки на телефоне
+Move buttons	Переместить кнопки
+Reset button positions	Сбросить позиции кнопок
+Show touch buttons	Показывать сенсорные кнопки
+Button transparency	Прозрачность кнопок
+Selected button size	Размер выбранной кнопки
+Speed Graph	График скорости
+Text size	Размер текста
+Text	Текст
+Font	Шрифт
+Display mode	Режим отображения
+Layout	Расположение
+Options	Параметры
+Info	Информация
+Status	Статус
+Runtime status	Состояние работы
+Controls	Управление
+Controls and shortcuts	Управление и горячие клавиши
+Unload	Выгрузить
+Reapply	Применить снова
+Reset To Default	Сбросить настройки
+Refresh now	Обновить сейчас
+Refresh avatars	Обновить аватары
+Refresh Values	Обновить значения
+Auto refresh (5 s)	Автообновление (5 с)
+Value	Значение
+Count	Количество
+None	Нет
+Off	Выключено
+On	Включено
+Always On	Всегда включено
+Empty	Пусто
+No players found	Игроки не найдены
+No sound selected	Звук не выбран
+No Weapons	Нет оружия
+No messages yet	Сообщений пока нет
+No Client ID	Нет Client ID
+Unsupported executor	Исполнитель не поддерживается
+Invalid ID	Неверный ID
+Link copied	Ссылка скопирована
+Copy Join Link	Скопировать ссылку входа
+Copy Server JobId	Скопировать JobId сервера
+Rejoin	Перезайти
+Rejoin current server	Перезайти на сервер
+Server Hop	Сменить сервер
+Server Hop (new public server)	Найти другой публичный сервер
+Server & Performance	Сервер и производительность
+FPS Booster (Potato Mode)	Повышение FPS
+Unlock FPS	Снять ограничение FPS
+Simplify distant graphics	Упростить дальнюю графику
+Simplify after	Упростить после
+Render / unfade radius	Радиус прорисовки
+Force stream & check status	Загрузить область и проверить статус
+Load distant areas (Streaming)	Загружать дальние области
+Reveal MobileLite hidden cars	Показать скрытые MobileLite машины
+Only loaded objects; disable to restore.	Только загруженные объекты; отключите для восстановления.
+Player actions	Действия с игроком
+Player filter	Фильтр игроков
+Selected players	Выбранные игроки
+Selected username	Выбранное имя игрока
+Teleport	Телепорт
+Teleport options	Параметры телепорта
+Teleport to crosshair	Телепорт к прицелу
+Infinite TP behind	Бесконечный телепорт за игрока
+Spectate selected player	Наблюдать за выбранным игроком
+Spectate Nearest Player (Bindable)	Наблюдать за ближайшим игроком
+Stop teleport / follow	Остановить телепорт / следование
+Save current position	Сохранить текущую позицию
+Save Safe Spot	Сохранить безопасное место
+Return to Safe Spot after grab	Вернуться после подбора
+Return delay after spawn	Задержка возврата после появления
+Auto return to death/respawn spot	Возвращаться на место смерти
+Step TP Settings	Настройки пошагового телепорта
+Step TP to crosshair	Пошаговый телепорт к прицелу
+Step TP to Safe Spot	Пошаговый телепорт в безопасное место
+Step TP to waypoint	Пошаговый телепорт к метке
+Step TP Tool (50st / 2s)	Инструмент пошагового телепорта
+Stop Step TP	Остановить пошаговый телепорт
+Use Step TP (off = Instant TP)	Пошаговый телепорт (выкл. — мгновенный)
+Waypoint name	Название метки
+Waypoints (Saved Map TPs)	Сохранённые метки
+Saved waypoints	Сохранённые метки
+Show 3D waypoint markers	Показывать 3D-метки
+Delete selected waypoint	Удалить выбранную метку
+Instant TP to waypoint	Мгновенный телепорт к метке
+Wall-safe arrival (next to wall)	Безопасное прибытие у стены
+Movement tools	Движение
+Movement & Combat Fun	Движение и развлечения
+Walk and jump	Ходьба и прыжок
+Walk speed	Скорость ходьбы
+Jump power	Сила прыжка
+Override walk speed	Изменять скорость ходьбы
+Override jump power	Изменять силу прыжка
+Repeat jump on landing	Повторять прыжок при приземлении
+Infinite Jump (mid-air)	Бесконечный прыжок
+Flight	Полёт
+Flight and climb	Полёт и лазание
+Flight speed	Скорость полёта
+Climb speed	Скорость лазания
+Wall climbing	Лазание по стене
+Attach to wall	Прикрепиться к стене
+Pass through obstacles	Проходить сквозь препятствия
+Low Gravity (Moon Mode)	Низкая гравитация
+Gravity value	Значение гравитации
+Air Walk (invisible sky floor)	Ходьба по воздуху
+No-Fall / Soft Landing	Мягкое приземление
+Anti AFK	Защита от AFK
+Anti-AFK (no 20m idle kick)	Защита от отключения за бездействие
+Anti Blackout	Защита от затемнения
+Anti Fling	Защита от отбрасывания
+Anti-Fling protection	Защита от отбрасывания
+Anti-Ragdoll / Anti-Stun	Защита от падения и оглушения
+Anti-Sit (block random seats)	Защита от случайного сидения
+Anti-Void (save from falling)	Защита от падения за карту
+Instant Respawn	Мгновенное возрождение
+Respawn & Survival	Возрождение и выживание
+Auto-Heal (use Medkit / Vitamins)	Автолечение
+Auto-Heal HP threshold	Порог здоровья для лечения
+Escape HP threshold	Порог здоровья для отхода
+Low-HP Auto-Escape to Safe Spot	Уход в безопасное место при низком здоровье
+Farm & Loot (Printers + Cars + FastUse)	Фарм и добыча
+Enable Auto Farm (Wait & Grab)	Включить автофарм
+Farm ALL ground items (ignore filter)	Собирать все предметы на земле
+Pickup camera height	Высота камеры при подборе
+Top-down camera on pickup	Камера сверху при подборе
+Drop non-kept tools	Выбрасывать несохранённые предметы
+Save held item (in hands)	Сохранить предмет в руках
+Remove held item from saved	Убрать предмет из сохранённых
+Hold a weapon/item in your hands and press Save to keep it protected.	Возьмите предмет в руки и нажмите «Сохранить».
+Quick Controls (Most Used)	Быстрые настройки
+Quick Feature Search	Быстрый поиск функций
+Quick target by avatar:	Быстрый выбор цели по аватару:
+Select a feature, press Bind, then press a key or mouse button. Escape cancels. Close the menu to use binds.	Выберите функцию, нажмите привязку и нужную клавишу. Escape отменяет выбор.
+Aim activation	Активация прицеливания
+Aim type	Тип прицеливания
+Aim debug (why no target)	Диагностика выбора цели
+Aim origin (both aim modes)	Начало прицеливания
+Aim whitelist (Avatars)	Белый список целей
+Show aim whitelist	Показать белый список
+Clear aim whitelist	Очистить белый список
+Add player to aim whitelist	Добавить игрока в белый список
+Remove player from aim whitelist	Убрать игрока из белого списка
+Player exclusions and the aim whitelist also apply here.	Здесь также действуют исключения и белый список игроков.
+Use display name	Использовать отображаемое имя
+Team check	Проверка команды
+Wallcheck	Проверка видимости
+Hit chance	Шанс попадания
+Target HUD card (Aim target)	Карточка выбранной цели
+Sticky target	Удерживать цель
+Keep target while valid	Удерживать действительную цель
+Switch margin	Порог смены цели
+Max turn speed (0 = off)	Максимальная скорость поворота
+Smooth start	Плавное начало
+On mobile, aim uses the camera centre regardless of the selected type.	На телефоне прицел находится в центре камеры.
+On mobile, FOV and target selection use the camera centre. Other devices use the selected aim type.	На телефоне FOV и выбор цели используют центр камеры.
+On touch devices choose Always; disable the toggle to stop.	На сенсорном устройстве выберите Always; для остановки выключите функцию.
+Offsets apply on non-mobile devices. Mobile aim remains at the camera centre.	Смещения действуют не на телефоне. На телефоне прицел остаётся по центру.
+Sounds	Звуки
+Built-in ping (local)	Встроенный сигнал
+Shoot	Выстрел
+Shoot Volume	Громкость выстрела
+Kill	Убийство
+Kill Volume	Громкость убийства
+Kill Effects	Эффекты убийства
+Test Shoot Sound	Проверить звук выстрела
+Test Kill Sound	Проверить звук убийства
+Mute Game Sounds	Заглушить звуки игры
+Sound has not loaded; check asset access and connection.	Звук не загрузился. Проверьте доступ к ресурсу и соединение.
+Volume	Громкость
+Connect	Подключить
+Connected	Подключено
+Disconnect	Отключить
+Disconnected	Отключено
+Nothing playing	Ничего не воспроизводится
+Now Playing HUD	Панель воспроизведения
+Lyrics	Текст песни
+Lyrics Corner	Угол текста песни
+Lyrics Height	Высота текста песни
+Client ID	Client ID
+Access token	Токен доступа
+Track	Трек
+Track or playlist URL	Ссылка на трек или плейлист
+Queue From SoundCloud	Добавить из SoundCloud
+Queue From VK	Добавить из VK
+Clear Queue	Очистить очередь
+Stop Emote	Остановить эмоцию
+Unequip All	Снять всё
+Remove Selected	Удалить выбранное
+Remove Model	Удалить модель
+Add by ID	Добавить по ID
+Add Track by ID	Добавить трек по ID
+Paste code	Вставить код
+Paste Code	Вставить код
+Import old configs	Импортировать старые конфиги
+Import legacy named config	Импортировать старый конфиг
+Import legacy quick profile	Импортировать старый профиль
+Save and auto-load are on the Salad Configs page.	Сохранение и автозагрузка находятся на странице конфигов.
+No script distance limit; normal target and visibility filters apply.	Лимита дистанции нет; фильтры цели и видимости действуют.
+Tap a name to select it; use the buttons below it for player actions.	Нажмите имя игрока, затем используйте кнопки действий.
+Tap a player's avatar card to whitelist/unwhitelist (synced).	Нажмите карточку аватара, чтобы изменить белый список.
+Player Join / Leave alerts	Уведомления о входе и выходе игроков
+Nearby Kill / Death Feed alerts	Уведомления о событиях поблизости
+Wanted / High Bounty alerts	Уведомления о розыске
+Warning radius	Радиус предупреждения
+Alt + N: obstacles; T: TP Tool; W: speed; P: jump power; J: repeat jump; C: climb; F: flight.	Alt + N: препятствия; T: TP; W: скорость; P: прыжок; J: повтор прыжка; C: лазание; F: полёт.
+Character FlyFling	Полёт персонажа с отбрасыванием
+config name	имя конфига
+connecting to 	подключение к 
+Distant AlwaysOnTop Chams also uses a 2D box for loaded printers.	Для далёких загруженных принтеров дополнительно показывается 2D-рамка.
+Fling (IY FE)	Отбрасывание (IY FE)
+For distant loaded targets, AlwaysOnTop Chams also shows an approximate 2D box.	Для далёких загруженных целей дополнительно показывается примерная 2D-рамка.
+host closed the link	сервер закрыл соединение
+host offline	сервер не в сети
+Legit PvP (ESP + Aim Assist)	Обычный PvP (ESP + Aim Assist)
+no host at 	нет сервера по адресу 
+Origin tolerance: only rays starting this close to the camera are redirected.	Допуск начала луча: перенаправляются только лучи, начинающиеся близко к камере.
+Rage PvP (Silent Aim + Wall + Tracers)	Rage PvP (Silent Aim + Wall + трассеры)
+Redirect URI: 	Адрес перенаправления: 
+Shows Tools lying in Workspace (what DropTool produces). Other loot types are not covered unless they are Tools.	Показывает инструменты на земле. Другие предметы не входят в этот список.
+Spinbot (Anti-Aim Y-spin)	Вращение персонажа
+Sticker 	Стикер 
+Tactical, Panic & Car Nitro	Тактика, быстрое отключение и нитро
+type a link	введите ссылку
+Use modes permitted in your session. Server permissions and place rules are not included in the supplied files.	Используйте разрешённые режимы. Права сервера и правила плейса неизвестны.
+WalkFling (IY FE)	Отбрасывание при движении
+Wall attach: enable near a wall; disable to release. TP: enable TP Tool, close the menu and tap a clear floor.	Включите прикрепление рядом со стеной. Для TP включите инструмент и нажмите на пол.
+]==];
+	for line in data:gmatch("[^\n]+") do
+		local en, ru = line:match("^([^\t]+)\t(.+)$");
+		if en and ru then translations[en] = ru end;
+	end;
+	local prefixes = {
+		["Shader: "] = "Шейдер: ", ["Sky: "] = "Небо: ", ["State: "] = "Состояние: ",
+		["Loading: "] = "Загрузка: ", ["Printer: "] = "Принтер: ",
+	};
+	local lowercase = {
+		["А"]="а", ["Б"]="б", ["В"]="в", ["Г"]="г", ["Д"]="д", ["Е"]="е", ["Ё"]="ё",
+		["Ж"]="ж", ["З"]="з", ["И"]="и", ["Й"]="й", ["К"]="к", ["Л"]="л", ["М"]="м",
+		["Н"]="н", ["О"]="о", ["П"]="п", ["Р"]="р", ["С"]="с", ["Т"]="т", ["У"]="у",
+		["Ф"]="ф", ["Х"]="х", ["Ц"]="ц", ["Ч"]="ч", ["Ш"]="ш", ["Щ"]="щ", ["Ъ"]="ъ",
+		["Ы"]="ы", ["Ь"]="ь", ["Э"]="э", ["Ю"]="ю", ["Я"]="я",
+	};
+	function lib:LocaleLower(value)
+		local text = string.lower(tostring(value or ""));
+		return (text:gsub("[\208\209][\128-\191]", lowercase));
+	end;
+	function lib:Translate(value)
+		if self.Language ~= "RU" or type(value) ~= "string" then return value end;
+		local direct = translations[value];
+		if direct then return direct end;
+		for prefix, replacement in pairs(prefixes) do
+			if value:sub(1, #prefix) == prefix then return replacement .. value:sub(#prefix + 1) end;
+		end;
+		return value;
+	end;
+	local function valid(value) return value == "RU" or value == "EN" end;
+	local initial = rawget(env, "PHONEIXE_LANGUAGE");
+	if not valid(initial) and type(readfile) == "function" then
+		local ok, saved = pcall(readfile, "Phoneixe_Loader/language.txt");
+		if ok and type(saved) == "string" then initial = saved:match("^%s*(.-)%s*$") end;
+	end;
+	lib.Language = valid(initial) and initial or "RU";
+	env.PHONEIXE_LANGUAGE = lib.Language;
+	local bus = rawget(env, "PHONEIXE_LOCALE_BUS");
+	if type(bus) ~= "table" or type(bus.handlers) ~= "table" then
+		bus = { handlers = {} };
+		env.PHONEIXE_LOCALE_BUS = bus;
+	end;
+	local records = setmetatable({}, { __mode = "k" });
+	local buttons = setmetatable({}, { __mode = "k" });
+	local pending = setmetatable({}, { __mode = "k" });
+	local scheduled, alive = false, true;
+	local function refreshObject(object, record)
+		if not object.Parent then return end;
+		local translated = lib:Translate(record.source);
+		record.display = translated;
+		if object[record.property] ~= translated then
+			record.applying = true;
+			pcall(function() object[record.property] = translated end);
+			record.applying = false;
+		end;
+	end;
+	local function register(object)
+		if records[object] or not object.Parent then return end;
+		local property;
+		if object:IsA("TextBox") then property = "PlaceholderText"
+		elseif object:IsA("TextLabel") or object:IsA("TextButton") then property = "Text"
+		else return end;
+		local source = object[property];
+		if type(source) ~= "string" or source == "" then return end;
+		local supported = translations[source] ~= nil;
+		if not supported then
+			for prefix in pairs(prefixes) do if source:sub(1, #prefix) == prefix then supported = true; break end end;
+		end;
+		if not supported then return end;
+		local record = { property = property, source = source };
+		records[object] = record;
+		record.connection = object:GetPropertyChangedSignal(property):Connect(function()
+			if not alive or record.applying then return end;
+			local value = object[property];
+			if value ~= record.display then record.source = value end;
+			refreshObject(object, record);
+		end);
+		refreshObject(object, record);
+	end;
+	local function queue(object)
+		if records[object] then return end;
+		if not (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then return end;
+		pending[object] = true;
+		if scheduled then return end;
+		scheduled = true;
+		task.defer(function()
+			scheduled = false;
+			if not alive then return end;
+			for target in pairs(pending) do
+				pending[target] = nil;
+				if target.Parent and target:IsDescendantOf(root) then register(target) end;
+			end;
+		end);
+	end;
+	function lib:RegisterLanguageButton(button)
+		buttons[button] = true;
+		button.Text = self.Language .. " / " .. (self.Language == "RU" and "EN" or "RU");
+	end;
+	local function applyLanguage(language)
+		if not alive or not valid(language) then return end;
+		lib.Language = language;
+		env.PHONEIXE_LANGUAGE = language;
+		for _, object in ipairs(root:GetDescendants()) do register(object) end;
+		for object, record in pairs(records) do refreshObject(object, record) end;
+		for button in pairs(buttons) do
+			if button.Parent then button.Text = language .. " / " .. (language == "RU" and "EN" or "RU") end;
+		end;
+	end;
+	function lib:SetLanguage(language)
+		if not valid(language) then return false end;
+		env.PHONEIXE_LANGUAGE = language;
+		if type(writefile) == "function" and type(isfolder) == "function" and type(makefolder) == "function" then
+			pcall(function()
+				if not isfolder("Phoneixe_Loader") then makefolder("Phoneixe_Loader") end;
+				writefile("Phoneixe_Loader/language.txt", language);
+			end);
+		end;
+		for handler in pairs(bus.handlers) do pcall(handler, language) end;
+		return true;
+	end;
+	bus.handlers[applyLanguage] = true;
+	local added = root.DescendantAdded:Connect(queue);
+	applyLanguage(lib.Language);
+	onUnload("language", function()
+		alive = false;
+		bus.handlers[applyLanguage] = nil;
+		added:Disconnect();
+		for _, record in pairs(records) do if record.connection then record.connection:Disconnect() end end;
+		lib.RegisterLanguageButton, lib.SetLanguage, lib.Translate, lib.LocaleLower = nil, nil, nil, nil;
+	end);
+end;
+
 if Window.setfury then Window:setfury(false); end;
 if not Remote.current() then bootstrap.Stop(); return end;
 
@@ -23099,6 +24098,7 @@ guard("shaders", function()
 	local function applyPreset(name)
 		local preset = PRESETS[name];
 		if not preset then return end;
+		ESP.ShaderPriority = "salad";
 		ESP.ShaderLighting = preset.lighting;
 		if ESP.ApplyLighting then ESP.ApplyLighting() end;
 
@@ -23127,6 +24127,7 @@ guard("shaders", function()
 		AIR.Offset = preset.air.offset;
 		AIR.On = preset.air.on;
 
+		if preset.sky and userPicked() and ESP.DeactivateAdvancedSky then ESP.DeactivateAdvancedSky() end;
 		presetSkyTo(preset.sky);
 		applyAir();
 		syncShaderFlags({
@@ -23149,6 +24150,7 @@ guard("shaders", function()
 			if v == "Off" then
 				ESP.ShaderLighting = nil;
 				if ESP.ApplyLighting then ESP.ApplyLighting() end;
+				if ESP.SwitchingAdvancedShader then return end;
 				syncShaderFlags({shader_bloom=false, shader_rays=false, shader_blur=false, shader_grade=false, shader_atmosphere=false});
 				bloom.Enabled = false;
 				rays.Enabled = false;
@@ -23459,6 +24461,7 @@ guard("shaders", function()
 
 	local function applySky()
 		skyGeneration=skyGeneration+1;
+		if ESP.AdvancedSkyActive then return end;
 
 		pcall(applyAir);
 		if ESP.ApplyLighting then pcall(ESP.ApplyLighting) end;
@@ -23504,7 +24507,11 @@ guard("shaders", function()
 		Default = "Off",
 		Values = SKY_ORDER,
 		Flag = "sky_box",
-		Callback = function(v) SK.Box = v; applySky() end,
+		Callback = function(v)
+			SK.Box = v;
+			if v ~= "Off" and userPicked() and ESP.DeactivateAdvancedSky then ESP.DeactivateAdvancedSky() end;
+			applySky();
+		end,
 	});
 
 	local bodyRow = Sections.Shaders:AddLabel("Sun / Moon");
@@ -23706,7 +24713,11 @@ guard("lighting", function()
 	local EX = { On = false, Value = 0 };
 	local snapshots, written = {}, {};
 	local function applyAll()
-		local wanted = table.clone(ESP.ShaderLighting or {});
+		local saladPriority = ESP.ShaderPriority == "salad";
+		local wanted = table.clone((saladPriority and ESP.AdvancedLighting or ESP.ShaderLighting) or {});
+		if saladPriority then
+			for property, value in pairs(ESP.ShaderLighting or {}) do wanted[property] = value end;
+		end;
 
 		local sky = ESP.Sky;
 		local clock = tonumber(wanted.ClockTime);
@@ -23720,6 +24731,9 @@ guard("lighting", function()
 		if AM.On then wanted.Ambient, wanted.OutdoorAmbient = AM.Color, AM.Color end;
 		if TM.On then wanted.ClockTime = TM.Value end;
 		if EX.On then wanted.ExposureCompensation = EX.Value end;
+		if not saladPriority then
+			for property, value in pairs(ESP.AdvancedLighting or {}) do wanted[property] = value end;
+		end;
 		for property, previous in pairs(written) do
 			if wanted[property] == nil then
 				if Lighting[property] == previous then Lighting[property] = snapshots[property] end;
@@ -23749,7 +24763,7 @@ guard("lighting", function()
 			if not ALIVE then break end;
 
 			if NeverLose.ScreenGui.Parent then
-				if ESP.ShaderLighting or FB.On or TM.On or AM.On or EX.On then
+				if ESP.ShaderLighting or ESP.AdvancedLighting or FB.On or TM.On or AM.On or EX.On then
 					pcall(applyAll);
 				end;
 			end;
@@ -25630,8 +26644,6 @@ guard("gamefx", function()
 		end);
 	end;
 
-	task.delay(12, function() if ALIVE then FX.LoadThumbs() end end);
-
 	function FX.Busy(id) return busy[id] ~= nil end;
 	function FX.Worn(id) return live[id] ~= nil end;
 	function FX.OnChange(fn) refreshHooks[#refreshHooks + 1] = fn end;
@@ -25707,7 +26719,7 @@ guard("aura", function()
 	local A = {
 		On = false,
 		Color = Color3.fromRGB(133, 220, 255),
-		Types = {},
+		Types = { Angelic = true },
 		Type = "Angelic",
 		Target = "Self",
 		Glow = 2,
@@ -31245,6 +32257,7 @@ guard("combat", function()
 		if containsAny(text, RANGED) then return "shot" end;
 		if containsAny(text, MELEE) then return "melee" end;
 		if tool then
+			if tool:FindFirstChild("GunClient") or tool:FindFirstChild("Shoot") then return "shot" end;
 			for _, object in ipairs(tool:GetDescendants()) do
 				local name = string.lower(object.Name);
 				if name == "muzzle" or name == "firepoint" or name == "barrel" or name == "bulletspawn" then return "shot" end;
@@ -31341,7 +32354,8 @@ guard("combat", function()
 		humanoids[human] = record;
 		local function killed()
 			if record.killed then return end;
-			local credit = record.credit or creditFor(human);
+			local recentCredit = record.creditAt and os.clock() - record.creditAt <= 4 and record.credit;
+			local credit = recentCredit or creditFor(human);
 			if not credit then return end;
 			record.killed = true;
 			Combat.Kill:Fire({ humanoid = human, attack = credit, at = os.clock() });
@@ -31352,8 +32366,8 @@ guard("combat", function()
 			if value < before then
 				local credit = creditFor(human);
 				if credit then
-					record.credit = credit;
 					local now = os.clock();
+					record.credit, record.creditAt = credit, now;
 					if now - record.lastHit >= 0.055 then
 						record.lastHit = now;
 						Combat.Hit:Fire({ humanoid = human, damage = before - value, attack = credit, at = now });
@@ -35815,64 +36829,75 @@ end);
 
 local _zea088ac7 = "ṣ͖ͥ͂͌͘à̩l̨̙͉̲a̢̮̒ͮḑ̬̖̓͛ v̘͈̦ͣi͓ͦ̄s̻͛̄́̊ǔ͔̫̣̂͘a͊l͈͛̂̄̐͞s̴̝̤̽͋͗ p͍͎r͚ͨ̀̀̓̚o̰̣̭t̲̥̆̈e̸̦̺͂̀͞c̛̦̻̾̊͟t̝̆̇e̯͗̄͛̆̕d̄̇ b̎ͧu̴i̭̍ͭ̎̈́l͎̻̺ͥͨ́d̴̘ͨ d͍̙̱̱͂ö̶͍ͩ͐ n̰̊͢ȍ̴̟͎̀ṫ͙̓ l̝̍̋́ͧ͞e͔a͂ͥ͘kͫ d̫̣͐̋o̟ n͊o̵t̥ͧ̔ r̖̬͑ͮ͑̿e͂͡s͙̥̲̊͟k̬̼ͫ͞ị͈͓ͩͧd͜ p̩ͪ̚͡r̛͈̓ͩó̡̞͔p̪͖ͭe͆r̷̀͡t̕y̍ ò̠̩͒͢fͬͅ y̝͕ͫͦ̌͒a̩̺̭͕̼ͨň͇͝ͅd̤e̦͓͒ͨ͝͡r̥̰̲̄òv̜̝ͨ͋̚ s͍̕a͕ͨl̑ä͓̪͇́̂̀d̢̕ v̷̜͗ͬ͊iͤśuͨ̾ȃ̵̟̝̣͑l̮̃s̮̀̀̇̂ p͇͎̭ͮŗ̀ͮ̚o̯t̉͛͋e̡̨͍č̢̲ͧ͟t̢͒ͬ̚eͬ̋d̴̜͈̄̍ b̞̰̩͗͑ū͖ͭ̋̒i̭̒l̛̄̎d̼̓ d̙ͫo͖ͣ̓ nͥo͘͠t̯̾͂̎ͪ l͕̔̋̆̾͞e͖͑̐̂̿a̶͐̂k͖̩̳̏́ͩ ḏ̬̮̦̐̆o̵̴͉̟͆ n̫o̴t͇̋͌̓̕͝ r͕͕̾̇̀̕è̒̇̕s̮̤͓̅̅͜ǩ̺̜i̸̪͖̣̇͐d͕ p̡͚̌ṛ͈͋͢ō̬͋p̝̦̲ͨ͡e̖̦rͥͥț̢͋ͬy͌͢ o̙͂̽͏f̀̉̏ y̮̬̦͕aͬͩ͆͞ň̺͂ḏ̲̎ͫ̄̋ë̟́̐r̡̲̋ͭ̔͞ǫ͗̑v̴ s̸a̙ḻ̡̎͋͐a̛̤͠d̗̥̽̐ͨ̓ v͕̲̟́͆̓i̞̰̊s͂uͩä̠̂̐l̪̅̄s̺̺̬͘ p̴̯̮͎͊ͥr̳o̘t͏ėc̜̜̽t́ě̶̢ͧ͋d̝ b͍͊͏̶̗ͬuͬi̼̱̎͌͂l̂ͨd̹̟̻̠ͤͫ d̦̯̒o̳̤̲ͦ̌͞ ño̶ͮ̈ͦt̛̺͂ l̦̖̠̅̒e͆a͙̠̺̲̓̀k̺̘̔ d̒͢o̢̽ͤ̆ͧ n̼͙̜̳̉͝o̺͗ͧͬ̕t͏͘ r̭ͪe̱̟̒ͩ͋s̰k̼̃̾̕ĩ͉͒͢d̠͍̭̑ p͌͑͛ͪͥr̵͛͑͜o͉ṗ̖̦ͧ̆e̾͢ŕ̕ṫ̶̲̅y͉̺͊ o̥̐f͖ y̷̶̛̍͗aͪ̇n̡̙̭̣͐ͅd̮͇̔̈́e͊̒̄ͮ̄r̥͟ō͜vͤ sͩá͙̈l̅͋̈́a̺͎͊ͥd̄̈́ v̯̎i̫͆͛ͤͬͅs̴̼͙̅u̐͟a̼l̘͚͊͜͜s̱̜͓͆͘͞ p̮̾́r̰̪̀̄̎̕o̶͢t͙̞ͪe̱c̭ͦ̑̅ͧ͘t̓è͖͇͊͝d̯͟ ḇͥ̍̎̿u̜̮̱͠i̜̹ͪ̒͡l̴̳͟͡d̼ d̦͘̚o͖ nͨ̑o͍͚ͅt̪̾ͣ l̨̯̪̕e͏a̠̎̀̑̋k̴̢̨̨̅̕ d͎͕̥͑o̺ n̶ͤ̐ͨ͜o̡̮͈ͪt̤̠̔ͦͅ r͍̠̦̊͝e̟̩͑̓ͦ̆ş̊k͕͘i̛͎ͮ̋d̨ p̪̻ṛ̠o̶͔̻͎͌͡p͇̊ͪe̕r͓͍̣tͧͣ̋͘y̗͛̌ ô̿f̗̹ y͍̫̣͒̉̈́a͕̘̤͊̎͟ǹ̖̆d̴͕̫̐͌͜e̤̝̦̊͛̐ŕ̶̭̯̕o̡̧̘ͮ̅v̙̍́̓̌̋ s̮̐a͎l̲̙a͋͊̿d̯̲͍ͮ v͢i̿s̡̺̉ͪ͊̀u̡͈̩͍̐ͫa̫̼̹͍lͪ͗s̶̘ͫ p̡ͦ̍ͭ͗r̈́o̰̤͂t̓ͩ͝͞é̜̭̄͋͆c̑t͚̊e̸͆ͩͅḑ͚ͫ̆͟͡ b͔̑ͥ͑̓̎u͙ḯ͚l̛̍d͕͐͋̚ d̡o̟̺̓̂ ņ̫̬̕ö͛t͖͡ l̄e̿̿͗̅å̬ͤ̂ͦ̏k̾̈́ d͍̪͙͢ó n̫ͧ̕o̠̯t̨̺̽ r̢̝̿̀ͪe͎̐s̨̡̈̒ͅk̮̓͜i̩͑̕d̙ p̮͑͑͆r͎͔̀ͮ͂ͥoͫp̬͔̦ͫͤ̕e̵̙ͮͫ̚r̘͖̬͐̅͠t̖y̧̗̗̫͓ͪ oͤ̿f̵̼̮̟̈ͤ y̬ͩa͈͈̘͞n̠ͤd̮̝̾͂͂ȇ̀̍̈͘͡r͛͊̾o̡̼̍͜͢v̖ sͅa̧͉̳̻ͫ͂l̴ͧ̍a͉ͤ͜͜ď̶ͫ v̸̢͖ͥ̀i̙s̆ų͔̝͕͂a̶̯̟͕̖ḽ̫̤ͥsͬͪ p̗͗̆r̷̈́̀͑o̸͍͘͡t̯̏̔ͬ͡͝e̪͐̋̀c̵͎̜t̋ͥ͟e̸͊͋͋͌͐d̶̍ͧ bͫ͂͗ṷ̶̬i̎ͩl̸̿͑͢d͈̞̘ d̠ͥ̀̊̌̕o̵͛͠ n̶̥͘͝o͑͐t̡̗͋̆ l̡̦̓ͧ̏e̚͝aͭḳ̦̱̗̂͠ d̸͖̉ͣo͔̝ͣ n͓͔͒ͫ͝o̵̫ͦ̊̉t̗ͥ r̓e̹̓s̙͖k̋̒ͭ̃͟ḭ͛͂͘d̝͓̘ͨͪ p͖r̳͙̣̞ͥò͚ṕ̷̱̰̞͓e̷̹ͦ̉ͣr̜͐̈́̍͢t͍͛y̤͕̘͂́͟ o̳̳̓f̻̑ y̆a͝n̹̬̍d̶ͨ͏e͑͘͝r͔̲o͟v̧̖́̅̚ ś̖͍͆a͋̋̃͏͓lͭ͆ͧ̑̑͡aͨd͔̙̼̀̌ v̲̲̿͡i̢̩͙s͈̦̺ͫ̀ư͎̰̂͌̚a̖̣̣̙ͭ͡l̆s̡̬̦̭̿ p̤r̝̆o̝̒ͦ͢ͅt̛͎̎́͆̎è̹c͐ͪ͋ṭ̤̠̎͛ͧe͓̒͜d̠̣͝ b́ṷ̄̂̚i̳̪̯ͤ͗́ḻͤ͗ḋ̛̼̼͖̣ d̵ͤ̔o̎ ṋ͎ͧ͞oͬ͗̇ͮ͊ẗ̺̠́̓͘ ḷ̪̦̗̈́e̟ͫ͊̔͞a̡̭̘͎̟̐k̺͈̐ͨ̍ d͔̽͒͋̒ͬo̯̬ͬ̅̃͝ n̝ͨo̯ͬ͌̊t̘̐ͫͫͪ̊ r̩̬͞e̸̺̔͛͡ṣ̺̯̌k̺̒͑̎́ì̬̏ͮd͕̝ͥ͘ p̲r͈̻̙ͣͣ͢o͚͆͏̈̎p̚e͙͉̝͌̎ͨr̶̽t̛͍̱̻͂͘ÿ̲̫́̀ o̴̟̕̕f̱̱̏ y̢̙ͣa̓ñd̫͖̱͚ͧͬe̎͗̄r̞̺̪̉̃o͉̐̊̔v̶̹̟͕͆̓ s̗ͩa̧͙̳͊l͉͖̾ͫͮ̑á̡̬̀͗d͙͎ͧ͘ v̨̤̌͡i̖͇ͩs̼̤̝u͉̝͓͗͐͝ă̳̻̐l̶ͥs̚ p̠̹̣̑͏r͙ȯt̨̳̊̽ͧe͈̚c̴̷ͧ͟t̓̿ͩ͘e̹̘ͫd͏̶̠̎ͥ͠ b̧ͧͭ̈ù̪̓ͬ͜ȋ̻̈́̚͝l̖͔̋ͣͣd͊ d̴̘ͦ͊ŏ n̡̯͍o͖̘̬t̶͙͈̓̉̚ l̛̛̤̽ȩ̝aͫ̍k̡͓̳̩͑ͮ d̋ͦ̎͌͆ỏ̸̰̑ ṋ̟͒̍ỏt͈̰ͤ r̮̎͑͏e̵ͥͧs̎̒̈͗͠k̡̭̼̿͠i̔d̓͝ p̶͍͆ͥ̄ṟ̵̛̀ͦ̂o̐͘͠p̕e̮r̗ͫ̄t̢̫̘͐̿y̛ͪ oͦ́f͟ ỹȃ̱n̜͍̾ͤd͚͍͛̄̔̐eͨ̈r̭̪̒ͪ̌ͩo̡̯̎v̻ s̯̄͐a̸ͬl͋a̚d̡͈̾͒̕ v͛̀ị̠͗͜s͉͡͠u͍̦̳a̪̗̙ͮl͆̌s̗͓̃ p͍̫̗ͮr̦̥ͨͧ̿͠o̻̟͛̾͢ẗ̮̄ḙ̸̅ͦ͜c̣ͣţ̰̦ͧ̃e̼̹̎d̡̮̠͚͊͞ b̝͉̩̐͂͗ŭ̫̱̰̫̌i̺̝̓l̳̹ͧ̑ͅd͚̓͐ͥ͠͡ d͓̍ó̶̡̯̀ n͐ͦo͙̹ͤ͞t̝͍̓͟͠ l̡ȅ̹̊a̵͇̜ͥͪ͝k̰̱ d̷̵̈ŏ̧̡̖̮͜ ņ̒̊ͫo͔̱̜ͭ̾̈t̞͉̽ͣ̍ r̖̄e̢̿̽ͮs̞̍̒k̜̇͞i̗̿ͧḋ͇͉̯ͬ p̣̠r̫̭͇͠o͇ͅp͘e̢̢͝r̽t̠͋y̟͕̑̐͂̈ ǒ̸͇f̥̳͎͊̍͜ y̜͎̤a̖̯̥͟͝͠ṇ́d̮͌̀͋͡e̷̴̷͈̐̚r̝̱͏̽͡ǫ̬͔͋͊͢v̝̏̚̕ s̛̘ḁ͉̿̆̽̅l̄a̴͓͖d̟͕̞͛ͅ v̞̙͗̽͆i̍̓̎͋͊s̖͘u̍͋a̠͔̫ͭl͓ͣs̭͈̿̕ p̶ŕ̖̒͞ô̈͢t̍̎̑͟é̮͙c͙͌̿ẗ̞͙̣́ͥͣe̴̳͘d̵̡̗͙͔̚ b̧̛͝u͈̺̹͠͞i̮̙͒̂l̠̥̖̽̅͞d̜̿͢ d͢o͇̮ͧ͗͗̚ n͆oͪ̆͂̄͠t͙͉̅̈́̿ l̬̰e͔͗a̮̓k͉̕ d͌o͊ n̘̬̒òͣt̀͏̻ r̻ͦ̐͏̾e̩̎s͞ḱ̺͙̫̞ͦi͇ͨ̀̀d̷̳̜̆ p̼͔̼͍r͏́ͮ͘͢o͙̘̦ͥ̽͒p̸͕̑ě̪̣͕͙r̫̬̜̊̀͠t̴̨̿̄̓y̶̡̓ ǒͥ͘f͔͚̫̅̆͜ y̵̪̮͇͓ͪa̱̖̐n̷̯̍̏̒ͅḑ̣͈̖ͅͅe̾̍͏r͓̭ͤo͓̹̬̅͜v̝͐́̀ s̶̶ͬa̳ͬ̐͢l͓a̵̼͋̂dͪ v͇͎̈͑̃ͣi̶̫̓ͅs̺̍͝͝u̷̫͙ͪa̐͌l̩̿͡s̨͈ p͛͑̀r̨̈o̥ͨt̻͆̈̏͘e͆̈́cͫͬ̋͏̤̞t̺ͫe̜͚̗ͤd̅͏̶ b̻̞̫̾͋ų͓͍ͧi̬̤̅͡l̷̨̰͛ͦd̃͞ d̜̈́̌o̢͓͇ͫ͟ͅ ṉ̱̄̄͋͋öt̓̒ l̙̐͡e̝a̧̼ͫ̃k͍ d̽̑ö̥̭̓ͨ͟ ǹͣ͘ơ͓͓̅̒ͦt̕ r̺ͦ͟ȅ̇s̢̖̊͊k̝͠i̢̗d͉ p̬͔̔͞ͅr̖͔͈̜ö͈͓́̊̈́ͦp͍̽e̙r͕ͨ͂̏ͫt͍͇ͨ̓̐̽y͈̳͆̒ͅ o̦̥̙̣̒f̵̟̼̞̓͐ yͫ̏a̶͖̥̥ͫn͏̯̕d̤̮̈̈̄e̽̋̍̏͛ͤrͪo͂v̘̰͒̐̔̇ s͋ͫa̞͇l̢̀̉̄̀á̦̩͐d̸͕̱̜͐́ v̭̜̯̒̓ͣî̬͔̣̒̎s̵̲̬ͣu̓͑͗͘a̞l͈͊s̯̳ͫ̃ͬ p͏r͎͞o͕ͮ͡͏ͮt̍͘e̅c̗ͅtͨeͥ̑d͇͓̬̀̌ͅ b̡͓͗̍ǔ̠̦̃i̛̼͎͐͞l̛̜͒d̺̅̓̀̔̅ d̔o̅ n̓̓o̰͋t̶ l͏̮e͚̻͉̰a͆̊͑k̆̽ d͇̻o̸͙̮̝ͤ̄ n̍o̟t̶ͤ͊ r̛͔͖ḛs̺ͨ́ͨ͜k̮̯̅ͩi̯̒́d̵̨̘́͞ p̷̤͆͞r̬̣̬͏̌̉ò͖̾p̡̐͟e͈̭̲͂ͮͭr͊t̝̐̒͞y͠ o̡ͬ̍f̖̄͟ y͌̄͌͠a̹n̙͊̚dͮ͠e̖̹̝͋͛͟r̢͍o̚͏̵͎́ͭv̞̺̲͛͋̀ s͕͉ͩa̹͔͘l̽a̹d̸̫̥̫̂ v̪͖͝ĩ̥̼ͮ̚s̠̥̯͂͋u̧a̠̰͑̓̈́l̨̮͖͠͠s̘̯̓ͭ p̦͔r̨͙̍̇̆̌ö̞̦̼̊ͅț̨e͏̥́͜c̝̓ͩ͢t͇̰e̟͚̣d̡̠̩̼ b̯̜u̸̞͖͋͒i̵l̵͆͒ḓ͖͆ ḑ̽ͩ̒ỏ̏ͧ̏ n̗̱͛͢͠ō͞t͖́ͮ l̨͔ͥȇ̬a̭̤̍͏k̀ͣ d͈ơ̍͡ n̩̆͡ỏ̞͙t̒ r̲͛ͣ̔e͂̆s̨̞k͍̃͝îd͓̳̉̈̉ͦ ṗ͊r̺͑̈͡͡o̙͌ͩp͛ẹ̥͎̺͐ͧr̡t̙ͮͧ͆̂ͅy̯͕ ơ̰̺͝f̨̤ͦ y̱̝̮̆̀a̸̜̕͏́ṉ͋̈́̔d̩̝͛͒ͣệ̽͋r͊̔ͪ̆͜͞o̟v̘ s̸̉̒a̞ͅl͚̜͔͌a͌̒d̏̓ vͣi̵͎̊̋͡ͅs̢̗̪̓̿͒ủ̵͎̩̭̄a̬ͧ̊l̪͌̉şͣ̕ p̛̛̿̚͢r̙ͪͤò͍͕̤̱t̆̾̏̕e͕̬̖ͭ̎͢c̤ţ̧͏ẹͧ̐d̦̏̽ b̫̥̙ͬ̒u̿ì͍l͟d̨ͨͅ d̜̞̘ͩ̀̏o̫̤͛ͣͫ n̲̜̆͋͗o̹͞t͏̠͒̋̊ ḻ̀è͕̀ͩ͏a̰̲͖͌ͬk̴̼ͦ́ͣ͠ ḏ̸̈̔o̊ n̎o̦͋̿ͣt̢͐͑̕͘ r̸̨̙͜͡e̼̞̳͐ͅs͓ͩk̯͖͌̎ͪ͟i͎̋̐ͪḍ̨̃ͪ p̪̑r̨̝͔̀͜o̝̠ͦ̒p̴͚̃̐͆ͥe̝̾ͭr̿̈͋ͮ͐t͚̍̑͞ẙ̡̺͎͋ o̡̱͙͗͞͝f̫ y͞ǎ̱n͔̲̤̏͞d͌e̅́͐̎͠r̜̤ͧͭoͧ͐͞v̴̈́͗͡ s͖̀͋̈͘͘à̳̮͍l̶̶̹̂̚a̖͛̓ͫ͘d͋͢ v͞ǐ̙̤ṡ͖̓ṵ̴̵͛͢ä̸̢͇̟̊l̛̘̜͗̕s̶̟̒͞ p̬͓ͣ͊͢r͚̄̃̃ͪ̐o̬ͬ̊t̶͗eͭͪ͟c͟͡t̢͉͆̏̒̌e̶͈̤̲d͊ b̢͕̗́͂û̗̥ͥͬ̓i͉̍l̰͈͇͉ͬͨd̢̜͡ d̵̳̙͡ǫ̴͚̪̬ n̋o͙͗̕t̴̹ ľ̢͕̜̍ė̟͚̭a͇k͉͗ d̟̺ͨo̳̓̆ n̘͒͘͜ͅo̡ͬ̿t̴ͬ̐̐̇͢ r̢̢̙̻ͣ̄é̫̝̊̓s̙͎̰̐̔̽k̀͑ïd̴͓ p̭r̎o̙͐̈́̚̕p̞̫̪̂ë̞̥r̶̀̾́ͅt̸͖̰̓y̵͍̆͗͂ ò͐f̵̂͏̨̣͒ y̎͠a̹ͣn͐ͩď̩̤ë́ͬ͟r̺̤͑́ͭͩo͔̜͊ͬ͟͠ṿͥ s̗̉̾a̲͠l̷̤̫̀ͫ͟â̹ͮ͠d̠ v̜̰̉́͌i̥ͫ͂̀s̿̚ų̦͚ͮa̲͋̅̓ͨ̽l̹sͨ p̨̣ṛͧͅõ̐͐̅͛͡t̫ͭͥͨ͆̋ẹ̜̆̅ͧ͝c̪͖͗t̖̣̑̍ͮē̊ͮd͠ b̴̉u͇͂͑̕͏̧i̺̞͐ͫ͘l̵̳̔̋d͍͔͐̑ͩ d̨͛ͦo̩ n͍ȍ͔̺͠͏̐ṭ̔ͣ̕ l̑̇ĕa̶̢͓̓ḵͮ͑ͫ͜ ďo̷̱̞̍̋͠ n̪õ̢̟̋͝t̜̯̝ r̜e̮͌̅ͦ͟s͇̰̹͋̂k͈̔ͧ͘͏i̴ͬ̋̎̏d̚ p̜̰̰ͧr̫̤͌͠o̷̩͌ͧ̄p̖e͝ṟ̡t̟̚ÿ̦͇͊̽ ǫ̨̋̿f̾͞ yͩ̏ā̩͟͡n͚dͥẹr̴̗͌ͪ͝õ̴̹ͫ̇ͤv͑̆ s̴̆̊̿̕a̭͏l̡͟å̸̳͂d̒͢ v̲̲̪͂i̴̺͆̆ș̉ͩ̑͊́uͦ́̈́̚ȁ̴̝̝l̬ͬs͓ p̠r̡̪̾̈́͞oͮ͗t̼͚̖̋e̚c̬̓̍̾͜t̖e̳̅d̛̹ͣ b̶̲̙ͣͬu͗ͅi̶̟ͪlͮ̍͆̅d̢̼̉ͦͤ d̝̫o̾ nͣ̚o̗͈͛̀ͦt͕̓̅ l̟̱͎͈̾́e̠͜͟a̿͜k̭͓̔ d̆͒͟ơ̵͚̖̍ n͈ͤo̫͠t͇̅ r̵͍ē̱̗s̙̽̽͝k̘͇ͮ͑͌i̢̋̆d͍͊̓ p̽r̺̖̪ͭ̃o͕͓̙ͨ́͊p͍͜ȇ̮̃r̠t͙̆͆͊͝ẏ͙ͤ ǒ̙̖̽f̨̾ y̺̙̯͌̂̓ă̰n̔d̛̔e̋̿r̙̊̑ͬͩo̶ṽ̪̠̾̅͞ s̥͐̒͆ȧ̜̌͌͆͠l̢̪̣͑͡à̧̛͒͜d̲ͣ̕ v̌i̴ͬ͡s̫̆ͭ́͡ū̪ͦ̾a̼͎ͣ̅ͩ͢l̈ͮ̐ͦ̓s̮̥ͤ p̜͚̻ͥȓ̙ͣo͇ͪ̃̽ͭtͤè̫̃͢c̤t̥̮̩̚͞ͅẹ͓̱̓ͣ͐d̜̐ b̧͉̻̊̍͑u͇͋ͫͬ͟ǐ̼͏̸͢l̵d̶̯ d̐o̰̲̾͂͝ ṅ̷͔͗ͅo̫͙t͒ l̴̺̊ͣẽ͋͋͢a̫k̸̫ͬ̇ͣ͘ d͑o̩̒̕͝ n̝o͛͗̐ţ̻̦͆ r̲̂ͦẽs̷̳̬̍̅ḳ̲̅i̛d̪ͪ p̥͌̓ͬ̈r̴̘o̼ͨ͐̏̿p̬̞̒̏̿e̥ȑ̜̣̂t͜y̓̕͞ o͔f̵̨̧̓̈ ỵ̰̤̠̼̾a̜̾n͑̀d̖̭͇̀̍͢e̫̪̅̓ͨͧr̶̕͟ȯ̰̖͉̾v͟ s̾̍ͅa̠͐̀l̓̒aͪͩd͇̹̜̲̖͋ vͮ̍i̞̩ͤ̑s̊͋́u̔́aͅl͙ͦs̙̼ p̜̭̄̓̾͜ȓ̗̰o̵͕ͧ̾̕t̡̟͌ė̤̰̉c̵̓ͫͫ͏t͏̴͝e̖͇d̪͈͆̚͘ b̷̢͔̿̒͟u̻͜͝i͖l̷̠̗̠ͩ̿d̢̄̐̊̀ dͬͥ͟ͅȏ̹̬̀̍ n̸̺̫ȏt͍͑͏̝͘ l̝͠͝͞ẹ̑̔ả͈̲́kͦ̍̚ d̩̎ͤ͢ỏ n̿ͅo̶̫̤͒tͮ͐ rͨ̍e̷̮s͎ͮk̡̟͐iͭ͐ͪ̃ḓ p͋r͈̪̐ͬo̫͈̥ͬp̼̰e̐r̈́t̥ÿ̶̻̥́ͪ̅ ȯ̱̏͢f͓̫̝̓ y͚̔ͤa͂n͐̆͐ͤ̎͘d̳͑̇ͧͦͧe̴͍̐ͥͫ͡r̛͏̢̣̈ͫo̸̪̲͑ͥ͜v̟ ṣ̣̊ͤa̼̫͕͋̉l͎͍ͫ̽ͫ͋a̵͎͛̎͋d̡͇̒ vͣ͂͡i͉̰ͦͧ́͟s̼̗̀͑͘͠ů͛̌ͣ̇aͬl̦͗s̫̹ p̭r̷̺̭̚o̸t̵̻̗e̶̬̜ͨͥ͝c̘̹͚̥ͫt̸̰͕͗͐́e̔d̳ bͮͩų͓̍̿͑͢i̓ͤl͂̃̕d̤̻̎ͫ̾ d̙͍ͫͣ͝o̡͔ n̽ò̫t̵̙͢ ľ̛̼̞͊e͎ͪ̐ͭ̊̏a͢͏͡k̡̩̩̻̜͌ d̖̓̽ỏ n̻̘͇õ̚t̟̍ r͙͇͆͒͠ȩ̷͛ś̺͖̝͏̾k̭͗̍̌͢ï̴̏ͅd̕͏̔̏ p̜̐̕̕͏̈r̷͚͎̀̚͝o͔̰ͨ͘p̈̽̍̃e̺͆̅͜r̴̪̘ͅt̵̥ͥy̟͓ ò̪͎̖f͇̰̎͘ y̠̆̚a̴n̿͗ḍ͟͞ẻ̷͒̚ͅr͚̪̈ͤ͘o̴̜͚ͩv̹̬͙̐̎͊ ";
 guard("camera", function()
-	local lockedFov, holding = 70, false;
-	local original = nil;
-	local originalCamera;
-	local function restoreFov()
-		if originalCamera and original then pcall(function() originalCamera.FieldOfView = original end) end;
-		original, originalCamera = nil, nil;
-	end;
-	local loop;
-	local function updateFov()
-		LPH_ATTRIBUTES(VM(NONE));
-		if not (ALIVE and holding and lockedFov) then return end;
+    local channels = { salad = { on = false, value = 70 }, advanced = { on = false, value = 85 } };
+    local ownerCamera, original, applied, loop;
+    local Fov = {};
 
-		local camera = Render.camera();
-		if camera and originalCamera ~= camera then restoreFov(); originalCamera, original = camera, camera.FieldOfView end;
+    local function restoreFov()
+        if ownerCamera and original and applied then
+            pcall(function()
+                if math.abs(ownerCamera.FieldOfView - applied) <= 0.01 then ownerCamera.FieldOfView = original end;
+            end);
+        end;
+        ownerCamera, original, applied = nil, nil, nil;
+    end;
+    local function stopLoop()
+        if loop then loop:Disconnect(); loop = nil end;
+    end;
+    local function updateFov()
+        if not ALIVE then return end;
+        local selected = channels.advanced.on and channels.advanced or (channels.salad.on and channels.salad or nil);
+        if not selected then return end;
+        local camera = Render.camera();
+        if ownerCamera ~= camera then
+            restoreFov();
+            if camera then ownerCamera, original = camera, camera.FieldOfView end;
+        end;
+        if not camera then return end;
+        if applied and math.abs(camera.FieldOfView - applied) > 0.01 then original = camera.FieldOfView end;
+        if math.abs(camera.FieldOfView - selected.value) > 0.01 then camera.FieldOfView = selected.value end;
+        applied = selected.value;
+    end;
+    function Fov.Set(name, enabled, value)
+        local channel = channels[name];
+        if not channel or type(enabled) ~= "boolean" then return false end;
+        if type(value) == "number" and value == value and math.abs(value) < math.huge then
+            channel.value = math.clamp(value, 40, 120);
+        end;
+        channel.on = enabled;
+        if ALIVE and (channels.salad.on or channels.advanced.on) then
+            if not loop then loop = RunService.RenderStepped:Connect(updateFov) end;
+            updateFov();
+        else
+            stopLoop();
+            restoreFov();
+        end;
+        return true;
+    end;
+    function Fov.Stop()
+        channels.salad.on, channels.advanced.on = false, false;
+        stopLoop();
+        restoreFov();
+    end;
+    ESP.CameraFov = Fov;
 
-		if camera and math.abs(camera.FieldOfView - lockedFov) > 0.01 then
-			camera.FieldOfView = lockedFov;
-		end;
-	end;
-	local function stopLoop()
-		if loop then loop:Disconnect(); loop = nil end;
-	end;
-
-	local row = Sections.Camera:AddLabel("Field of View");
-
-	row:AddToggle({
-		Name = "Field of View",
-		Default = false,
-		Flag = "camera_fov",
-		Callback = function(v)
-			holding = v;
-
-			local camera = Render.camera();
-
-			if v then
-				if camera and originalCamera ~= camera then restoreFov(); originalCamera, original = camera, camera.FieldOfView end;
-				if not loop then loop = RunService.RenderStepped:Connect(updateFov) end;
-				updateFov();
-			else
-				stopLoop();
-				restoreFov();
-			end;
-		end,
-	});
-
-	row:AddSlider({
-		Name = "Amount",
-		Min = 40, Max = 120, Default = 70, Rounding = 0, Size = 110,
-		Flag = "camera_fov_value",
-		Callback = function(v) lockedFov = v end,
-	});
-
-	ESP.ClearCamera = onUnload("camera", function()
-		holding = false;
-		stopLoop();
-		restoreFov();
-	end);
+    local lockedFov, holding = 70, false;
+    local row = Sections.Camera:AddLabel("Field of View");
+    row:AddToggle({
+        Name = "Field of View", Default = false, Flag = "camera_fov",
+        Callback = function(v) holding = v == true; Fov.Set("salad", holding, lockedFov) end,
+    });
+    row:AddSlider({
+        Name = "Amount", Min = 40, Max = 120, Default = 70, Rounding = 0, Size = 110,
+        Flag = "camera_fov_value",
+        Callback = function(v) lockedFov = v; Fov.Set("salad", holding, lockedFov) end,
+    });
+    ESP.ClearCamera = onUnload("camera", function()
+        Fov.Stop();
+        if ESP.CameraFov == Fov then ESP.CameraFov = nil end;
+    end);
 end);
+
 
 guard("misc", function()
 	local players = Players;
@@ -40421,6 +41446,70 @@ guard("assets", function()
 		pcall(function() lib:setcursor(false) end);
 	end);
 
+	-- Sound catalogs from the supplied Salad source; access to each asset is game-dependent.
+	local SOURCE_SHOT_SOUNDS = {
+		{"Off", ""},
+		{"Heavy", "rbxassetid://94509752219213"},
+		{"Blaster", "rbxassetid://3205753493"},
+		{"Silence", "rbxassetid://89214508659473"},
+		{"Harvester", "rbxassetid://7808472682"},
+		{"MM2 Sheriff", "rbxassetid://135424717388240"},
+		{"MM2 Gun", "rbxassetid://76995304113402"},
+		{"MM2 Gun 2", "rbxassetid://111028294465427"},
+		{"Desert Eagle", "rbxassetid://82286818216627"},
+		{"Deagle", "rbxassetid://140361765017655"},
+		{"AWP", "rbxassetid://120989608556423"},
+		{"Revolver", "rbxassetid://115486270266848"},
+		{"Revolver 2", "rbxassetid://120771468205926"},
+		{".357 Magnum", "rbxassetid://6350479847"},
+		{".44 Magnum", "rbxassetid://18918494387"},
+		{"Sniper", "rbxassetid://103104730555203"},
+		{"Heavy Sniper", "rbxassetid://5700090398"},
+		{"Glock Silenced", "rbxassetid://112707321486177"},
+		{"XPR50 Silenced", "rbxassetid://130946834720896"},
+		{"M4A1 Silenced", "rbxassetid://5707240744"},
+		{"Pistol", "rbxassetid://6506930532"},
+		{"Realistic", "rbxassetid://115567133047135"},
+		{"Retro", "rbxassetid://3976061026"},
+		{"Laser", "rbxassetid://4400449399"},
+		{"Plasma", "rbxassetid://1905343596"},
+		{"Railgun", "rbxassetid://133865552007016"},
+		{"Fortnite", "rbxassetid://113797851917516"},
+		{"MLG", "rbxassetid://122180189312589"},
+		{"Single Shot", "rbxassetid://9114729252"}
+	}
+
+	local SOURCE_KILL_SOUNDS = {
+		{"Off", ""},
+		{"Respectful", "rbxassetid://127793374596820"},
+		{"enrike", "rbxassetid://111135055793821"},
+		{"Mahito", "rbxassetid://17774376295"},
+		{"CS:GO Headshot", "rbxassetid://133002449941130"},
+		{"CS:GO Headshot 2", "rbxassetid://132110078840319"},
+		{"CS:GO Headshot 3", "rbxassetid://118849595584555"},
+		{"MLG Hitmarker", "rbxassetid://121351852050830"},
+		{"CoD Hitmarker", "rbxassetid://138832207290954"},
+		{"Minecraft Hit", "rbxassetid://127091812835195"},
+		{"Gamesense", "rbxassetid://4817809188"},
+		{"Quake Hit", "rbxassetid://1455817260"},
+		{"Head Hitmarker", "rbxassetid://17724154662"},
+		{"Minecraft XP", "rbxassetid://101023147710668"},
+		{"Bonk", "rbxassetid://137041944943141"},
+		{"TF2 Bonk", "rbxassetid://124963990860864"},
+		{"Vine Boom", "rbxassetid://139557908315922"},
+		{"Windows Ding", "rbxassetid://128418218662188"},
+		{"Ding", "rbxassetid://123582256549202"},
+		{"Bow Ding", "rbxassetid://135478009117226"},
+		{"TF2 Kill", "rbxassetid://124543461907751"},
+		{"Among Us", "rbxassetid://130456049552264"},
+		{"MM2 Knife Kill", "rbxassetid://97347330766907"},
+		{"OOF", "rbxassetid://79348298352567"},
+		{"CS:GO Death", "rbxassetid://136190901657944"},
+		{"Level Up", "rbxassetid://112485797063762"},
+		{"Madness Headshot", "rbxassetid://7849569525"},
+		{"Kill Confirmed", "rbxassetid://127053529664678"}
+	}
+
 	local KILL_LABELS = {
 		["kill_anime1.ogg"] = "Туда бомжа!",
 		["kill_anime2.ogg"] = "Ой а где ты?",
@@ -40434,6 +41523,20 @@ guard("assets", function()
 		["sosat-sosat.ogg"] = "Сосать! Сосать!",
 	};
 	local killNames, killFiles = listNames("killsounds", { ogg = true, wav = true, mp3 = true }, KILL_LABELS);
+	local function addRobloxSounds(names, files, catalog)
+		for _, entry in ipairs(catalog) do
+			local label, asset = entry[1], entry[2];
+			if label ~= "Off" and type(asset) == "string" and asset:match("^rbxassetid://%d+$") then
+				label = label .. " (Roblox)";
+				if not files[label] then names[#names + 1] = label; files[label] = asset end;
+			end;
+		end;
+	end;
+	addRobloxSounds(soundNames, soundFiles, SOURCE_SHOT_SOUNDS);
+	addRobloxSounds(killNames, killFiles, SOURCE_KILL_SOUNDS);
+	local builtinName, builtinSound = "Built-in ping (local)", "rbxasset://sounds/electronicpingshort.wav";
+	if not soundFiles[builtinName] then soundNames[#soundNames + 1] = builtinName; soundFiles[builtinName] = builtinSound end;
+	if not killFiles[builtinName] then killNames[#killNames + 1] = builtinName; killFiles[builtinName] = builtinSound end;
 	local killChoices = {};
 	for _, name in ipairs(killNames) do if name ~= "Off" then killChoices[#killChoices + 1] = name end end;
 	local killAliases = {
@@ -40461,7 +41564,7 @@ guard("assets", function()
 	};
 	local pools, sources, hooked, weaponHooks = {}, {}, {}, {};
 	local activeSounds, deathHooks = {}, {};
-	local lastAttackAt, lastAttackRole, lastShotAt = 0, nil, 0;
+	local lastAttackAt, lastAttackRole, lastShotAt = 0, nil, -math.huge;
 	local lastKillSignalAt, playingKill, lastKillName = -math.huge, nil, nil;
 	local random = Random.new();
 
@@ -40481,6 +41584,7 @@ guard("assets", function()
 	local function resolve(name, pool)
 		local rel = (pool or soundFiles)[name];
 		if not rel then return nil end;
+		if rel == builtinSound or rel:match("^rbxassetid://%d+$") then return rel end;
 		local cached = sources[rel];
 		if cached then return cached end;
 		local id = assetUrl(rel);
@@ -40537,7 +41641,16 @@ guard("assets", function()
 		for name in pairs(picked) do task.spawn(template, name) end;
 	end;
 
-	local function play(role)
+	local function reportUnloadedSound(sound)
+		task.delay(6, function()
+			if not ALIVE or not activeSounds[sound] then return end;
+			local ok, loaded = pcall(function() return sound.IsLoaded end);
+			if ok and not loaded then
+				Notification.new({ Title = "Sounds", Content = "Sound has not loaded; check asset access and connection.", Duration = 5 });
+			end;
+		end);
+	end;
+	local function play(role, reportLoad)
 		local c = configFor(role) or cfg.Murderer;
 		if not (c and c.on) then return false end;
 
@@ -40555,6 +41668,7 @@ guard("assets", function()
 			playingKill = s;
 			activeSounds[s] = true;
 			s.Volume, s.TimePosition, s.Parent = c.volume, 0, soundService;
+			if reportLoad then reportUnloadedSound(s) end;
 			s:Play();
 			task.delay(8, function()
 				if playingKill == s then playingKill = nil end;
@@ -40564,7 +41678,7 @@ guard("assets", function()
 		return ok;
 	end;
 
-	local function playNamed(name, pool, volume)
+	local function playNamed(name, pool, volume, reportLoad)
 		local id = resolve(name, pool);
 		if not id or name == "Off" then return false end;
 		local ok = pcall(function()
@@ -40572,6 +41686,7 @@ guard("assets", function()
 			activeSounds[s] = true;
 			s.Name, s.SoundId, s.Volume = "VisualsHitSound", id, volume;
 			s.Looped, s.Parent = false, soundService;
+			if reportLoad then reportUnloadedSound(s) end;
 			s:Play();
 			task.delay(8, function() activeSounds[s] = nil; s:Destroy() end);
 		end);
@@ -40792,23 +41907,41 @@ guard("assets", function()
 		return audioRuntime.Active;
 	end, 512);
 
-	local shotRemote, shotConn;
-	local function playShot()
+	local shotRemote, shotConn, lastShotSource, lastShotTool, lastShotPaired;
+	local function relatedShotTools(a, b)
+		if not a or not b or a == b then return true end;
+		local ok, related = pcall(function() return a:IsDescendantOf(b) or b:IsDescendantOf(a) end);
+		return ok and related;
+	end;
+	local function playShot(source, tool)
 		local now = os.clock();
-		if H.Shoot == "Off" or now - lastShotAt <= 0.045 then return end;
+		local elapsed = now - lastShotAt;
+		if H.Shoot == "Off" then return end;
+		local counterpart = lastShotSource and lastShotSource ~= source and relatedShotTools(lastShotTool, tool);
+		if elapsed <= 0.045 then
+			if counterpart then lastShotPaired = true end;
+			return;
+		end;
+		if counterpart and not lastShotPaired and elapsed <= 0.18 then lastShotPaired = true; return end;
 		lastShotAt = now;
+		lastShotSource, lastShotTool, lastShotPaired = source, tool, false;
 		playNamed(H.Shoot, soundFiles, H.ShootVolume / 100);
 	end;
 	local function bindShots()
 		local services = ReplicatedStorage:FindFirstChild("ClientServices");
 		local weapons = services and services:FindFirstChild("WeaponService");
 		local remote = weapons and weapons:FindFirstChild("GunFired");
-		if not (remote and remote:IsA("RemoteEvent")) or remote == shotRemote then return end;
+		if not (remote and remote:IsA("RemoteEvent")) then
+			if shotConn then shotConn:Disconnect() end;
+			shotConn, shotRemote = nil, nil;
+			return;
+		end;
+		if remote == shotRemote then return end;
 		if shotConn then shotConn:Disconnect() end;
 		shotRemote = remote;
 		shotConn = remote.OnClientEvent:Connect(function(gun)
 			local character = LocalPlayer.Character;
-			if ALIVE and typeof(gun) == "Instance" and character and gun:IsDescendantOf(character) then playShot() end;
+			if ALIVE and typeof(gun) == "Instance" and character and gun:IsDescendantOf(character) then playShot("remote", gun) end;
 		end);
 	end;
 	pcall(bindShots);
@@ -40826,7 +41959,7 @@ guard("assets", function()
 			lastAttackAt = info.at or os.clock();
 			lastAttackRole = toolKind(info.tool) or (info.kind == "shot" and "Sheriff") or (info.kind == "melee" and "Murderer") or lastAttackRole;
 
-			if not shotRemote and info.kind == "shot" and (info.source == "tool" or info.source == "input") then playShot() end;
+			if info.kind == "shot" and (info.source == "tool" or info.source == "input") then playShot("combat", info.tool) end;
 		end);
 		combatConnections[#combatConnections + 1] = ESP.Combat.Kill.Event:Connect(function(info)
 			local attack = type(info) == "table" and info.attack or nil;
@@ -40859,14 +41992,14 @@ guard("assets", function()
 				Notification.new({ Title = "Sounds", Content = "No sound selected", Duration = 3 });
 				return;
 			end;
-			playNamed(H.Shoot, soundFiles, H.ShootVolume / 100);
+			playNamed(H.Shoot, soundFiles, H.ShootVolume / 100, true);
 		end,
 	});
 	Sections.WorldMisc:AddButton({
 		Name = "Test Kill Sound",
 		Callback = function()
-			lastKillSignalAt = 0;
-			if not play("Murderer") then
+			lastKillSignalAt = -math.huge;
+			if not play("Murderer", true) then
 				Notification.new({ Title = "Sounds", Content = "No sound selected", Duration = 3 });
 			end;
 		end,
@@ -43988,18 +45121,23 @@ do
 
     local function applyDistantVisibility(manualReport, currentGeneration)
         local unhidden = 0
-        -- 1. Clear distance fog & atmosphere haze so far geometry is actually visible
-        pcall(function()
-            LightingSvc.FogEnd = 100000
-            LightingSvc.FogStart = 100000
-            for _, ch in ipairs(LightingSvc:GetChildren()) do
-                if ch:IsA("Atmosphere") then
-                    ch.Density = 0
-                    ch.Haze = 0
+        local fogCleared = false
+        local shader = O("VW_Preset")
+        local visualFog = (ESP.Fog and ESP.Fog.On) or (ESP.Air and ESP.Air.On)
+            or ESP.ShaderLighting ~= nil or ESP.AdvancedLighting ~= nil
+            or (shader ~= nil and shader ~= "Off (Default)")
+        if not visualFog then
+            fogCleared = pcall(function()
+                LightingSvc.FogEnd = 100000
+                LightingSvc.FogStart = 100000
+                for _, ch in ipairs(LightingSvc:GetChildren()) do
+                    if ch:IsA("Atmosphere") then
+                        ch.Density = 0
+                        ch.Haze = 0
+                    end
                 end
-            end
-        end)
-        -- 2. Reveal MobileLite / LOD hidden parts up to STR_Radius (up to 30,000 st)
+            end)
+        end
         if T("STR_UnfadeMobile") then
             local maxR = O("STR_Radius") or 10000
             local camPos = Camera and Camera.CFrame.Position
@@ -44024,7 +45162,8 @@ do
         if manualReport then
             local vCount = Workspace:FindFirstChild("Vehicles") and #Workspace.Vehicles:GetChildren() or 0
             local pCount = Workspace:FindFirstChild("Laptops") and #Workspace.Laptops:GetChildren() or 0
-            notify("Distant render", string.format("Fog cleared | Revealed %d parts | Cars: %d | Printers: %d", unhidden, vCount, pCount))
+            local fogStatus = visualFog and "Visual fog preserved" or (fogCleared and "Fog cleared" or "Fog update failed")
+            notify("Distant render", string.format("%s | Revealed %d parts | Cars: %d | Printers: %d", fogStatus, unhidden, vCount, pCount))
         end
     end
 
@@ -50773,12 +51912,6 @@ end)()
     local gWorld = Tabs.Visuals:AddLeftGroupbox("World Shaders (Animated)", "sun")
     local gSky = Tabs.Visuals:AddLeftGroupbox("Sky & Atmosphere (Animated)", "cloud-sun")
 
-    local origLight = {
-        Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness,
-        ClockTime = Lighting.ClockTime, ColorShift_Top = Lighting.ColorShift_Top, ColorShift_Bottom = Lighting.ColorShift_Bottom,
-        FogColor = Lighting.FogColor, FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart,
-        GlobalShadows = Lighting.GlobalShadows, ExposureCompensation = Lighting.ExposureCompensation,
-    }
     local fxCC, fxBloom, fxRays, fxSky = nil, nil, nil, nil
     local origSkies = {}
 
@@ -50808,6 +51941,19 @@ end)()
     local shaderCards, shaderOrbs = {}, {}
     local function syncShaderCards()
         local cur = O("VW_Preset") or "Off (Default)"
+        if cur ~= "Off (Default)" then
+            local previous = NeverLose.Lib.pool.shader_preset
+            if userPicked() and previous and type(previous.get) == "function" then
+                local ok, value = pcall(previous.get)
+                if ok and value ~= "Off" then
+                    ESP.SwitchingAdvancedShader = true
+                    setFlag("shader_preset", "Off")
+                    ESP.SwitchingAdvancedShader = nil
+                end
+            end
+            ESP.ShaderPriority = "advanced"
+            if ESP.ApplyLighting then ESP.ApplyLighting() end
+        end
         for name, card in pairs(shaderCards) do card.setSelected(name == cur) end
     end
     Config.RegisterStateOption("VW_Preset", SHADER_ORDER, 1, syncShaderCards)
@@ -50847,6 +51993,7 @@ end)()
     gWorld:AddSlider("VW_Clock", { Text = "Clock time", Default = 14, Min = 0, Max = 24, Rounding = 1, Suffix = " h" })
     gWorld:AddToggle("VW_AmbientOn", { Text = "Custom world tint", Default = false })
         :AddColorPicker("VW_AmbientCol", { Default = Color3.fromRGB(214, 31, 44), Title = "World tint" })
+    gWorld:AddToggle("VW_BloomOn", { Text = "Bloom without preset", Default = false })
     gWorld:AddSlider("VW_Bloom", { Text = "Bloom glow", Default = 0.35, Min = 0, Max = 2, Rounding = 2 })
     gWorld:AddSlider("VW_Sat", { Text = "Saturation", Default = 0, Min = -1, Max = 1, Rounding = 2 })
     gWorld:AddToggle("VW_NoFog", { Text = "Remove fog", Default = false })
@@ -50904,14 +52051,39 @@ end)()
     local suppressedFx, suppressedAtm = {}, {}
     local worldWasActive = false
 
+    local function restoreAtmosphere()
+        local hadSuppression = next(suppressedAtm) ~= nil
+        for atmosphere, density in pairs(suppressedAtm) do
+            if atmosphere and atmosphere.Parent then
+                pcall(function() if atmosphere.Density == 0 then atmosphere.Density = density end end)
+            end
+        end
+        table.clear(suppressedAtm)
+        if hadSuppression and ESP.ApplyAir and ((ESP.Air and ESP.Air.On) or (ESP.Fog and ESP.Fog.On)) then pcall(ESP.ApplyAir) end
+    end
+    local function desiredSaladEffect(effect)
+        if not ESP.Shaders then return nil end
+        for key, flag in pairs({ bloom = "shader_bloom", grade = "shader_grade" }) do
+            if ESP.Shaders[key] == effect then
+                local entry = NeverLose.Lib.pool[flag]
+                if entry and type(entry.get) == "function" then
+                    local ok, value = pcall(entry.get)
+                    if ok and type(value) == "boolean" then return value end
+                end
+            end
+        end
+    end
     local function suppressGameEffects(on)
         if on then
+            local explicitAir = (ESP.Air and ESP.Air.On) or (ESP.Fog and ESP.Fog.On)
+            if explicitAir and next(suppressedAtm) then restoreAtmosphere() end
             for _, ch in ipairs(Lighting:GetChildren()) do
                 if ch.Name ~= "AusterityCC" and ch.Name ~= "AusterityBloom" and ch.Name ~= "AusteritySunRays" and ch.Name ~= "AusteritySky" then
-                    if (ch:IsA("ColorCorrectionEffect") or ch:IsA("BloomEffect")) and ch.Enabled then
+                    local own = ESP.Shaders and (ch == ESP.Shaders.bloom or ch == ESP.Shaders.grade)
+                    if not own and (ch:IsA("ColorCorrectionEffect") or ch:IsA("BloomEffect")) and ch.Enabled then
                         suppressedFx[ch] = true
                         ch.Enabled = false
-                    elseif ch:IsA("Atmosphere") and ch.Density > 0 then
+                    elseif not explicitAir and ch:IsA("Atmosphere") and ch.Density > 0 then
                         if suppressedAtm[ch] == nil then suppressedAtm[ch] = ch.Density end
                         ch.Density = 0
                     end
@@ -50919,33 +52091,50 @@ end)()
             end
         else
             for fx in pairs(suppressedFx) do
-                if fx and fx.Parent then pcall(function() fx.Enabled = true end) end
+                if fx and fx.Parent then pcall(function()
+                    local desired = desiredSaladEffect(fx)
+                    if desired ~= nil then fx.Enabled = desired elseif not fx.Enabled then fx.Enabled = true end
+                end) end
             end
             table.clear(suppressedFx)
-            for atm, dens in pairs(suppressedAtm) do
-                if atm and atm.Parent then pcall(function() atm.Density = dens end) end
-            end
-            table.clear(suppressedAtm)
+            restoreAtmosphere()
         end
     end
-
-    local function restoreLighting()
-        suppressGameEffects(false)
-        if fxCC then pcall(function() fxCC:Destroy() end); fxCC = nil end
-        if fxBloom then pcall(function() fxBloom:Destroy() end); fxBloom = nil end
-        if fxRays then pcall(function() fxRays:Destroy() end); fxRays = nil end
-        if fxSky then pcall(function() fxSky:Destroy() end); fxSky = nil end
+    local function releaseAdvancedLighting()
+        ESP.AdvancedLighting = nil
+        if ESP.ApplyLighting then pcall(ESP.ApplyLighting) end
+    end
+    local lastSkyName = "Default"
+    local function releaseAdvancedSky()
+        local wasActive = ESP.AdvancedSkyActive
+        ESP.AdvancedSkyActive = nil
         for sky, parent in pairs(origSkies) do
             if sky and not sky.Parent then pcall(function() sky.Parent = parent end) end
         end
         table.clear(origSkies)
-        for k, v in pairs(origLight) do pcall(function() Lighting[k] = v end) end
+        if wasActive and ALIVE and ESP.SetSkyBox and ESP.Sky then pcall(ESP.SetSkyBox, ESP.Sky.Box) end
+    end
+    local function deactivateAdvancedSky()
+        if fxSky then fxSky:Destroy(); fxSky = nil end
+        if Options.VS_Preset then Options.VS_Preset:SetValue("Default") end
+        lastSkyName = "Default"
+        releaseAdvancedSky()
+    end
+    ESP.DeactivateAdvancedSky = deactivateAdvancedSky
+    local function restoreLighting()
+        suppressGameEffects(false)
+        releaseAdvancedLighting()
+        if fxCC then pcall(function() fxCC:Destroy() end); fxCC = nil end
+        if fxBloom then pcall(function() fxBloom:Destroy() end); fxBloom = nil end
+        if fxRays then pcall(function() fxRays:Destroy() end); fxRays = nil end
+        if fxSky then pcall(function() fxSky:Destroy() end); fxSky = nil end
+        releaseAdvancedSky()
+        if ESP.DeactivateAdvancedSky == deactivateAdvancedSky then ESP.DeactivateAdvancedSky = nil end
         worldWasActive = false
     end
 
-    local lastSkyName = "Default"
     local tickAcc = 0
-    track(RunService.Heartbeat:Connect(function(dt)
+    local function updateWorld(dt)
         if Unloaded then return end
         tickAcc = tickAcc + dt
         if tickAcc < 0.25 then return end
@@ -50954,33 +52143,36 @@ end)()
         local presetName = O("VW_Preset") or "Off (Default)"
         local p = SHADER_PRESETS[presetName]
         if p and p.isOff then p = nil end
-        local anyWorld = p ~= nil or T("VW_CustomTime") or T("VW_AmbientOn") or T("VW_NoFog") or T("VW_NoShadow") or (O("VW_Sat") or 0) ~= 0
+        local anyWorld = p ~= nil or T("VW_CustomTime") or T("VW_AmbientOn") or T("VW_NoFog") or T("VW_NoShadow") or T("VW_BloomOn") or (O("VW_Sat") or 0) ~= 0
 
         if anyWorld then
             worldWasActive = true
-            suppressGameEffects(true)
+            suppressGameEffects(p ~= nil)
+            local wanted = {}
             if p then
-                Lighting.Brightness = p.bright
-                Lighting.ClockTime = T("VW_CustomTime") and (O("VW_Clock") or 14) or p.clock
-                Lighting.Ambient = T("VW_AmbientOn") and O("VW_AmbientCol") or p.amb
-                Lighting.OutdoorAmbient = T("VW_AmbientOn") and O("VW_AmbientCol") or p.outAmb
-                Lighting.GlobalShadows = (not T("VW_NoShadow")) and p.shadows
-                Lighting.ExposureCompensation = p.exp or 0
+                wanted.Brightness = p.bright
+                wanted.ClockTime = T("VW_CustomTime") and (O("VW_Clock") or 14) or p.clock
+                wanted.Ambient = T("VW_AmbientOn") and O("VW_AmbientCol") or p.amb
+                wanted.OutdoorAmbient = T("VW_AmbientOn") and O("VW_AmbientCol") or p.outAmb
+                wanted.GlobalShadows = (not T("VW_NoShadow")) and p.shadows
+                wanted.ExposureCompensation = p.exp or 0
                 if T("VW_NoFog") or p.noFog then
-                    Lighting.FogEnd = 100000
+                    wanted.FogStart, wanted.FogEnd = 100000, 100000
                 elseif p.fogEnd then
-                    Lighting.FogEnd = p.fogEnd
-                    if p.fogCol then Lighting.FogColor = p.fogCol end
+                    wanted.FogStart, wanted.FogEnd = 0, p.fogEnd
+                    if p.fogCol then wanted.FogColor = p.fogCol end
                 end
             else
-                if T("VW_CustomTime") then Lighting.ClockTime = O("VW_Clock") or 14 end
+                if T("VW_CustomTime") then wanted.ClockTime = O("VW_Clock") or 14 end
                 if T("VW_AmbientOn") then
                     local c = O("VW_AmbientCol")
-                    Lighting.Ambient, Lighting.OutdoorAmbient = c, c
+                    wanted.Ambient, wanted.OutdoorAmbient = c, c
                 end
-                if T("VW_NoFog") then Lighting.FogEnd = 100000 end
-                if T("VW_NoShadow") then Lighting.GlobalShadows = false end
+                if T("VW_NoFog") then wanted.FogStart, wanted.FogEnd = 100000, 100000 end
+                if T("VW_NoShadow") then wanted.GlobalShadows = false end
             end
+            ESP.AdvancedLighting = wanted
+            if ESP.ApplyLighting then ESP.ApplyLighting() end
 
             if not fxCC or fxCC.Parent ~= Lighting then
                 fxCC = Instance.new("ColorCorrectionEffect"); fxCC.Name = "AusterityCC"; fxCC.Parent = Lighting
@@ -50991,7 +52183,7 @@ end)()
             fxCC.TintColor = T("VW_AmbientOn") and Color3.new(1, 1, 1):Lerp(O("VW_AmbientCol"), 0.22) or (p and p.tint or Color3.new(1, 1, 1))
 
             local sliderBloom = O("VW_Bloom") or 0.35
-            local bVal = p and (p.bloom * (sliderBloom / 0.35)) or sliderBloom
+            local bVal = p and (p.bloom * (sliderBloom / 0.35)) or (T("VW_BloomOn") and sliderBloom or 0)
             if bVal > 0.01 then
                 if not fxBloom or fxBloom.Parent ~= Lighting then
                     fxBloom = Instance.new("BloomEffect"); fxBloom.Name = "AusterityBloom"; fxBloom.Size, fxBloom.Threshold = 18, 1.05; fxBloom.Parent = Lighting
@@ -51006,7 +52198,7 @@ end)()
             suppressGameEffects(false)
             if fxCC then fxCC:Destroy(); fxCC = nil end
             if fxBloom then fxBloom:Destroy(); fxBloom = nil end
-            for k, v in pairs(origLight) do pcall(function() Lighting[k] = v end) end
+            releaseAdvancedLighting()
         end
 
         if T("VS_SunRays") then
@@ -51025,6 +52217,8 @@ end)()
             if fxSky then fxSky:Destroy(); fxSky = nil end
             local sp = SKY_PRESETS[skyName]
             if sp and not sp.isOff then
+                ESP.AdvancedSkyActive = true
+                if ESP.SetSkyBox and ESP.Sky then pcall(ESP.SetSkyBox, ESP.Sky.Box) end
                 for _, ch in ipairs(Lighting:GetChildren()) do
                     if ch:IsA("Sky") and ch.Name ~= "AusteritySky" then origSkies[ch] = Lighting; ch.Parent = nil end
                 end
@@ -51036,13 +52230,19 @@ end)()
                 sk.Parent = Lighting
                 fxSky = sk
             else
-                for sky, parent in pairs(origSkies) do
-                    if sky and not sky.Parent then pcall(function() sky.Parent = parent end) end
-                end
-                table.clear(origSkies)
+                releaseAdvancedSky()
             end
         elseif fxSky then
             fxSky.StarCount = O("VS_Stars") or 3000
+        end
+    end
+    local lastShaderError = -math.huge
+    track(RunService.Heartbeat:Connect(function(dt)
+        local ok, err = pcall(updateWorld, dt)
+        if not ok and os.clock() - lastShaderError >= 10 then
+            lastShaderError = os.clock()
+            warn("[Phoneixe] Shader error: " .. tostring(err))
+            pcall(function() Notification.new({ Title = "Shaders", Content = "Shader error; check console.", Duration = 5 }) end)
         end
     end))
     table.insert(Cleanup, restoreLighting)
@@ -51597,8 +52797,12 @@ end)()
     gCam:AddToggle("VC_Hands", { Text = "Weapon / Tool skin", Default = false, Callback = syncWMatCards })
         :AddColorPicker("VC_HandsCol", { Default = Color3.fromRGB(214, 31, 44), Title = "Weapon skin color" })
     gCam:AddToggle("VC_HandsRGB", { Text = "Rainbow weapon", Default = false })
-    gCam:AddToggle("VC_FovOn", { Text = "FOV changer", Default = false })
-    gCam:AddSlider("VC_FovVal", { Text = "Camera FOV", Default = 85, Min = 45, Max = 120, Rounding = 0 })
+    gCam:AddToggle("VC_FovOn", { Text = "FOV changer", Default = false, Callback = function(v)
+        if ESP.CameraFov then ESP.CameraFov.Set("advanced", v, O("VC_FovVal") or 85) end
+    end })
+    gCam:AddSlider("VC_FovVal", { Text = "Camera FOV", Default = 85, Min = 45, Max = 120, Rounding = 0, Callback = function(v)
+        if ESP.CameraFov then ESP.CameraFov.Set("advanced", T("VC_FovOn"), v) end
+    end })
     gCam:AddToggle("VC_Zoom", { Text = "Unlock max camera zoom", Default = false })
     gCam:AddToggle("VC_CamOff", { Text = "3rd person offset", Default = false })
     gCam:AddSlider("VC_OffX", { Text = "Offset X (right)", Default = 2, Min = -6, Max = 6, Rounding = 1 })
@@ -51606,10 +52810,10 @@ end)()
     gCam:AddSlider("VC_OffZ", { Text = "Offset Z (back)", Default = 0, Min = -6, Max = 8, Rounding = 1 })
     gCam:AddToggle("VC_Xray", { Text = "World X-Ray (see through walls)", Default = false })
     gCam:AddSlider("VC_XrayAmt", { Text = "X-Ray transparency", Default = 0.65, Min = 0.2, Max = 0.92, Rounding = 2 })
+
     syncWMatCards()
 
     local origZoom = LP.CameraMaxZoomDistance
-    local origFov = Camera and Camera.FieldOfView or 70
     local savedWeapon, xraySaved = {}, {}
     local xrayActive, xrayAmtLast = false, 0
 
@@ -51635,13 +52839,6 @@ end)()
     track(RunService.RenderStepped:Connect(function(dt)
         if Unloaded then return end
         hue = (hue + dt * 0.3) % 1
-        if Camera then
-            if T("VC_FovOn") then
-                Camera.FieldOfView = O("VC_FovVal") or 85
-            elseif Camera.FieldOfView ~= origFov and math.abs(Camera.FieldOfView - (O("VC_FovVal") or 85)) < 0.1 then
-                Camera.FieldOfView = origFov
-            end
-        end
         if T("VC_Zoom") then
             if LP.CameraMaxZoomDistance < 400 then LP.CameraMaxZoomDistance = 400 end
         elseif LP.CameraMaxZoomDistance == 400 and origZoom ~= 400 then
@@ -51699,7 +52896,7 @@ end)()
         end
     end))
     table.insert(Cleanup, function()
-        if Camera then pcall(function() Camera.FieldOfView = origFov end) end
+        if ESP.CameraFov then ESP.CameraFov.Set("advanced", false) end
         pcall(function() LP.CameraMaxZoomDistance = origZoom end)
         local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
         if hum then pcall(function() hum.CameraOffset = Vector3.zero end) end
