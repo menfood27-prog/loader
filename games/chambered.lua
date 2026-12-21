@@ -1,17 +1,17 @@
--- ProjectX_Chambered.lua
--- Aim assist / ESP / team check hub for CHAMBERED. Built for phone first, works on PC too.
---
--- Conservative Luau on purpose (no type annotations, no compound operators, no if-expressions),
--- so it also compiles on older mobile executors.
---
--- NOT verified in the real game (needs one real run): how CHAMBERED exposes teams, how its guns fire,
--- and what its anti-cheat does. Use the TEAM tab "Probe" button to see what the game exposes.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
--- If startup fails, show the reason on screen (phones often have no console).
+ 
 local function reportBootError(message)
     warn("[ProjectX] failed to start: " .. tostring(message))
     pcall(function()
@@ -49,24 +49,24 @@ local function main()
     local HttpService = game:GetService("HttpService")
     local localPlayer = player
 
-    -- running it twice replaces the old copy instead of stacking two
+     
     local store = (getgenv and getgenv()) or shared
     if store and store.ProjectXChamberedUnload then
         pcall(store.ProjectXChamberedUnload)
     end
 
-    ----------------------------------------------------------------------------------------
-    -- CONFIG (everything game-specific lives here)
-    ----------------------------------------------------------------------------------------
+     
+     
+     
     local CONFIG = {
         title = "CHAMBERED",
         saveFolder = "ProjectX",
         -- Place IDs this profile is meant for. If the Duels place has another id, add it here
-        -- (the id is shown in the MORE tab and in the TEAM probe).
+         
         places = {[89772838187511] = "CHAMBERED"},
-        -- attributes tried (on the player, then on the character) when team mode is Auto
+         
         teamAttributeNames = {"Team", "team", "TeamName", "TeamId", "Squad"},
-        maxHighlights = 30, -- Roblox draws at most ~31 Highlight objects at once
+        maxHighlights = 30,  
     }
     local PROFILE = CONFIG.places[game.PlaceId]
 
@@ -151,10 +151,10 @@ local function main()
         White = Color3.fromRGB(255, 255, 255),
     }
 
-    ----------------------------------------------------------------------------------------
-    -- helpers
-    ----------------------------------------------------------------------------------------
-    local connections = {} -- everything we connect, so Unload can disconnect it
+     
+     
+     
+    local connections = {}  
     local function track(connection)
         connections[#connections + 1] = connection
         return connection
@@ -201,7 +201,7 @@ local function main()
         return nil
     end
 
-    -- PlayerGui first (works on phones), then gethui()/CoreGui
+     
     local function attach(gui)
         local ok = pcall(function()
             gui.Parent = playerGui
@@ -213,9 +213,9 @@ local function main()
         end
     end
 
-    ----------------------------------------------------------------------------------------
-    -- settings (saved to the executor workspace when writefile exists)
-    ----------------------------------------------------------------------------------------
+     
+     
+     
     local SAVE_FILE = CONFIG.saveFolder .. "/settings_" .. tostring(game.PlaceId) .. ".json"
     local S = {}
     for key, value in pairs(DEFAULTS) do
@@ -269,7 +269,7 @@ local function main()
         end)
     end
 
-    local refreshers = {} -- UI rows register here so bulk changes (presets/reset) can redraw them
+    local refreshers = {}  
     local function refreshAll()
         for _, refresh in ipairs(refreshers) do
             refresh()
@@ -281,12 +281,12 @@ local function main()
         saveSoon()
     end
 
-    ----------------------------------------------------------------------------------------
-    -- team logic
-    ----------------------------------------------------------------------------------------
-    -- A team key is comparable: nil means "no team information". Two players are teammates only
+     
+     
+     
+     
     -- when BOTH have a key and the keys are equal. (nil == nil must NOT count as teammates, which is
-    -- exactly what breaks naive checks in free-for-all places.)
+     
     local function attributeKey(p, name)
         local value = p:GetAttribute(name)
         if value == nil and p.Character then
@@ -351,7 +351,7 @@ local function main()
         end)
     end
 
-    -- returns the character when `p` is a valid enemy right now
+     
     local function enemyCharacter(p)
         if p == localPlayer then
             return nil
@@ -376,9 +376,9 @@ local function main()
         return char
     end
 
-    ----------------------------------------------------------------------------------------
-    -- targeting
-    ----------------------------------------------------------------------------------------
+     
+     
+     
     local PART_ORDER = {
         Head = {"Head"},
         Chest = {"UpperTorso", "Torso", "HumanoidRootPart"},
@@ -442,7 +442,7 @@ local function main()
         return false
     end
 
-    -- all enemies whose aim point is inside `radius` pixels of `origin`, nearest first
+     
     local function scanTargets(cam, origin, radius, kindOverride)
         local list = {}
         local camPos = cam.CFrame.Position
@@ -495,7 +495,7 @@ local function main()
     end
 
     local function pickTarget(cam, origin, now)
-        -- keep the current target while it stays valid (sticky)
+         
         if S.sticky and lock.player then
             local char = enemyCharacter(lock.player)
             if char then
@@ -540,9 +540,9 @@ local function main()
         return nil
     end
 
-    ----------------------------------------------------------------------------------------
-    -- aiming and firing
-    ----------------------------------------------------------------------------------------
+     
+     
+     
     local function lookAt(from, to)
         if CFrame.lookAt then
             return CFrame.lookAt(from, to)
@@ -621,7 +621,7 @@ local function main()
         end
     end
 
-    -- aim state
+     
     local aim = {keyHeld = false, buttonHeld = false, toggled = false, active = false}
     local function aimActive()
         if not S.aimEnabled then
@@ -636,7 +636,7 @@ local function main()
         return aim.keyHeld or aim.buttonHeld
     end
 
-    local fovFrame, fovStroke, aimButton -- created in the UI section
+    local fovFrame, fovStroke, aimButton  
     local triggerSince = nil
 
     local function onRender(dt)
@@ -649,7 +649,7 @@ local function main()
         local active = aimActive()
         aim.active = active
 
-        -- FOV circle
+         
         if fovFrame then
             local radius = S.fov
             fovFrame.Visible = S.showFov and S.aimEnabled
@@ -673,7 +673,7 @@ local function main()
             end
         end
 
-        -- trigger: fire when an enemy is right under the crosshair (does not need aiming)
+         
         if S.triggerEnabled then
             local found = nil
             local list = scanTargets(cam, origin, S.triggerRadius)
@@ -696,9 +696,9 @@ local function main()
         end
     end
 
-    ----------------------------------------------------------------------------------------
-    -- ESP (Highlight + billboard: no Drawing API needed, so it works on phones)
-    ----------------------------------------------------------------------------------------
+     
+     
+     
     local espFolder = new("Folder", {Name = "PXESP"})
     do
         local ok = pcall(function()
@@ -709,7 +709,7 @@ local function main()
         end
     end
 
-    local espEntries = {} -- [player] = {char, highlight, gui, label, line}
+    local espEntries = {}  
     local drawingLines = {}
 
     local function espColorValue()
@@ -901,9 +901,9 @@ local function main()
         end
     end))
 
-    ----------------------------------------------------------------------------------------
-    -- UI
-    ----------------------------------------------------------------------------------------
+     
+     
+     
     local menuGui = new("ScreenGui", {
         Name = "ProjectXMenu", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 1000,
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -990,7 +990,7 @@ local function main()
     end
     updateSubtitle()
 
-    -- tabs
+     
     local tabHolder = new("Frame", {
         Position = UDim2.fromOffset(12, 64), Size = UDim2.new(1, -24, 0, 34), BackgroundColor3 = COLORS.surface,
     }, window)
@@ -1036,7 +1036,7 @@ local function main()
         end))
     end
 
-    -- toast (short message at the top)
+     
     local toastLabel = new("TextLabel", {
         Name = "Toast", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.new(0, 300, 0, 34),
         BackgroundColor3 = COLORS.surface, Font = Enum.Font.GothamBold, TextSize = 12, Text = "", TextColor3 = COLORS.text,
@@ -1057,7 +1057,7 @@ local function main()
         end)
     end
 
-    -- rows ----------------------------------------------------------------------------------
+     
     local sliderDragging = nil
     local function rowFrame(page, order)
         local row = new("Frame", {
@@ -1246,7 +1246,7 @@ local function main()
         end
     end
 
-    -- slider drag (shared input handlers)
+     
     track(UserInputService.InputChanged:Connect(function(input)
         if sliderDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
             sliderDragging.setFromX(input.Position.X)
@@ -1259,7 +1259,7 @@ local function main()
         end
     end))
 
-    -- presets
+     
     local PRESETS = {
         Soft = {aimStrength = 18, fov = 90, sticky = true, wallCheck = true, reactionMs = 120, aimPart = "Chest"},
         Medium = {aimStrength = 40, fov = 140, sticky = true, wallCheck = true, reactionMs = 40, aimPart = "Head"},
@@ -1273,7 +1273,7 @@ local function main()
         toast("Preset: " .. name)
     end
 
-    -- team probe: shows what the game exposes so the team rule can be set correctly
+     
     local probeLabel
     local function describePlayer(p, tag)
         local parts = {tag .. " " .. p.Name}
@@ -1320,7 +1320,7 @@ local function main()
         return table.concat(lines, "\n")
     end
 
-    -- pages ---------------------------------------------------------------------------------
+     
     local order = 0
     local function nextOrder()
         order = order + 1
@@ -1413,7 +1413,7 @@ local function main()
     addNote(morePage, nextOrder(), "PlaceId " .. tostring(game.PlaceId) .. "  |  files: " .. ((writefile and readfile) and "settings are saved" or "this executor cannot save files"))
     local unloadHolder = nextOrder()
 
-    -- HUD: FOV circle + floating buttons -------------------------------------------------------
+     
     fovFrame = new("Frame", {
         Name = "FovCircle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromOffset(280, 280), BackgroundTransparency = 1, Visible = false,
@@ -1516,12 +1516,12 @@ local function main()
     end
     refreshers[#refreshers + 1] = layoutHud
     layoutHud()
-    -- re-apply when the toggles change
+     
     local function watchHud()
         layoutHud()
     end
 
-    -- window layout: fit the screen (UIScale) and pick a design size ----------------------------
+     
     local function configureLayout()
         local vp = viewportSize()
         local phone = isPhone()
@@ -1544,7 +1544,7 @@ local function main()
         track(camera0:GetPropertyChangedSignal("ViewportSize"):Connect(configureLayout))
     end
 
-    -- window drag (header)
+     
     local drag = {down = false, start = Vector2.new(0, 0), origin = window.Position}
     track(header.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -1572,7 +1572,7 @@ local function main()
         setMenuOpen(false)
     end))
 
-    -- Unload
+     
     local unloaded = false
     local function unload()
         if unloaded then
@@ -1611,9 +1611,9 @@ local function main()
         end},
     }})
 
-    ----------------------------------------------------------------------------------------
-    -- input
-    ----------------------------------------------------------------------------------------
+     
+     
+     
     local function aimKeyMatches(input)
         if S.aimKey == "MouseButton2" then
             return input.UserInputType == Enum.UserInputType.MouseButton2
@@ -1641,9 +1641,9 @@ local function main()
         end
     end))
 
-    ----------------------------------------------------------------------------------------
-    -- main loop
-    ----------------------------------------------------------------------------------------
+     
+     
+     
     local bound = pcall(function()
         RunService:BindToRenderStep("ProjectXAim", Enum.RenderPriority.Camera.Value + 1, function(dt)
             local ok, err = pcall(onRender, dt)

@@ -1,6 +1,6 @@
--- Salad Visuals + Austerity Obsidian mobile v35 — integrated single-menu build
--- Generated from the supplied archive sources.
--- The existing Salad window is reused; no second Obsidian window/library is created.
+ 
+ 
+ 
 -- Salad source SHA-256: 5216b0a2e611b7740852b5e2cfe15e5fd1117b7c1b17e3c1d1a292ec9e63e71a
 -- Obsidian source SHA-256: 65e95e67c22395889c1a0f91d2cad97453246b9d626a541e087487e68b692b2e
 
@@ -41446,7 +41446,7 @@ guard("assets", function()
 		pcall(function() lib:setcursor(false) end);
 	end);
 
-	-- Sound catalogs from the supplied Salad source; access to each asset is game-dependent.
+	 
 	local SOURCE_SHOT_SOUNDS = {
 		{"Off", ""},
 		{"Heavy", "rbxassetid://94509752219213"},
@@ -44095,10 +44095,10 @@ guard("config", function()
 end);
 
 
--- Ported Austerity/Obsidian feature layer. All tabs below are children of the existing Salad window.
+ 
 local integratedRollback
 local integratedOk, integratedError = xpcall(function()
--- Track integrated startup without creating a second loader window.
+ 
 local Startup = { stage = "Starting", pct = 0, gui = nil, frame = nil, label = nil, pctLbl = nil, barFill = nil, errBox = nil, rollback = nil, detail = "" }
 function Startup.show(message, pct, isError)
     Startup.stage, Startup.detail = message, message
@@ -44394,7 +44394,7 @@ integratedRollback = function()
 end
 onUnload("integrated Austerity", integratedRollback)
 local function track(c) table.insert(Connections, c); return c end
--- Screen-space projection keeps labels independent of 3D billboard rendering distance.
+ 
 local Visuals = {}
 function Visuals.project(point)
     if not Camera then return nil, false end
@@ -44440,7 +44440,7 @@ function Visuals.show(o, field, point, text, color, size)
     label.Position, label.Size = UDim2.fromOffset(projected.X, projected.Y), UDim2.fromOffset(320, (breaks + 1) * (size + 3))
     label.Text, label.TextSize, label.TextColor3, label.Visible = text, size, color, true
 end
--- A 2D box is an approximation for distant loaded objects, not a 3D Highlight.
+ 
 function Visuals.box(o, field, boxFrame, boxSize, fill, outline, fillTransparency, outlineTransparency)
     local half = boxSize * 0.5
     local minX, minY, maxX, maxY, count = math.huge, math.huge, -math.huge, -math.huge, 0
@@ -44655,7 +44655,7 @@ function Config.GetVehicleTemplate(vName)
     local cached = Config.VehicleModelCache[vName]
     if cached and cached.Parent ~= nil then return cached end
     if cached then return cached end
-    -- Fast path: grab already-loaded vehicle of same name from workspace.Vehicles
+     
     local vehicles = Workspace:FindFirstChild("Vehicles")
     if vehicles then
         local existing = vehicles:FindFirstChild(vName)
@@ -44664,7 +44664,7 @@ function Config.GetVehicleTemplate(vName)
             return existing
         end
     end
-    -- Async path: ask ReplicatedStorage.Modules.VehicleTemplates without blocking RenderStepped
+     
     if not Config.VehicleModelFetching[vName] then
         Config.VehicleModelFetching[vName] = true
         task.spawn(function()
@@ -44957,7 +44957,7 @@ Startup.show("Loading modules...", 74)
     roleGroup:AddToggle("RL_EspColors", { Text = "Role-based ESP colors", Default = true })
     roleGroup:AddLabel("Auto adapts Silent Aim, Aim Assist & ESP to your current job.", true)
 end)()
--- Distant graphics only affects instances currently streamed into this client.
+ 
 do
     local group = Tabs.Settings:AddRightGroupbox("Distant graphics", "layers", true)
     local enabled, draining, generation = false, false, 0
@@ -45235,7 +45235,7 @@ do
 
     local movel = 0.1
     local flinging = false
-    -- Infinite Yield FE velocity-spike loop (no spinning, works for WalkFling, Char FlyFling & Vehicle FlyFling)
+     
     task.spawn(function()
         while not Unloaded do
             RunService.Heartbeat:Wait()
@@ -45283,7 +45283,7 @@ do
     end)
     table.insert(Cleanup, function() flinging = false end)
 end
--- Movement uses ordinary client APIs and does not alter game movement checks.
+ 
 do
     local CAS = svc("ContextActionService")
     local car_tags = svc("CollectionService")
@@ -45462,7 +45462,7 @@ do
         local armed = force or UIS.TouchEnabled or T("MV_StepTP") or UIS:IsKeyDown(Enum.KeyCode.V) or (s.tool ~= nil and s.tool.Parent == s.char)
         if not armed then return end
         ray.FilterDescendantsInstances = { s.char, Camera }
-        -- GetMouseLocation / TouchTapInWorld are viewport coordinates, so ViewportPointToRay (ScreenPointToRay is off by the top bar)
+         
         local r = Camera:ViewportPointToRay(position.X, position.Y)
         local hit = Workspace:Raycast(r.Origin, r.Direction * 15000, ray)
         if not hit or hit.Normal.Y < 0.35 then notify("TP", "No floor under the target point"); return end
@@ -45510,7 +45510,7 @@ do
         CAS:BindAction(downAction, held(s.down), false, Enum.KeyCode.Q, Enum.KeyCode.LeftControl)
         s.flyBound = true
     end
-    -- Flight uses ordinary physics movers and camera-relative input.
+     
     local function motion(mode, velocity, frame, dt)
         local entering = s.mode ~= mode
         if entering then stop() end
@@ -45703,7 +45703,7 @@ do
         failed = not ok
     end))
 end
--- Free camera keeps the existing joystick and camera gestures; it creates no touch buttons.
+ 
 do
     local group = Tabs.Settings:AddLeftGroupbox("Free camera", "camera")
     group:AddToggle("FC_On", { Text = "Free camera", Default = false })
@@ -45792,7 +45792,7 @@ do
         deactivate()
     end)
 end
--- Captured keyboard/mouse binds and independent, draggable touch shortcuts.
+ 
 do
     local actions = {
         { id = "Fly", label = "Fly", title = "Fly", category = "movement", toggle = "MV_Fly", default = true },
@@ -46105,7 +46105,7 @@ do
             if T("MB_Edit") or Library.Toggled then return end
             if spec.action and Config.Actions and Config.Actions[spec.action] then
                 pcall(Config.Actions[spec.action])
-                -- Brief crimson flash feedback for one-shot action buttons
+                 
                 local item = buttons[spec.id]
                 if item then
                     item.flashUntil = os.clock() + 0.25
@@ -46173,10 +46173,10 @@ do
     end))
     table.insert(Cleanup, function() screen:Destroy() end)
 end
--- Aim origin shared by Silent aim and Aim assist.
--- Mobile uses the camera's optical centre in device-safe viewport coordinates.
--- On other devices the selected mode and offsets retain their existing behaviour.
--- >>> AIMMATH
+ 
+ 
+ 
+ 
 local AimMath = {}
 AimMath.TYPES = { "Auto (like the game)", "Phone (screen centre)", "PC (cursor)" }
 function AimMath.finite(n) return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge end
@@ -46186,7 +46186,7 @@ function AimMath.kind(label)
     if label == AimMath.TYPES[3] then return "pc" end
     return "auto"
 end
--- Same decision the game makes: the ForceInputMode attribute first, then the last input type.
+ 
 function AimMath.inputMode(forced, lastInputName)
     if forced == "Touch" or forced == "Gamepad" then return forced end
     if forced == "Keys" then return "Mouse" end
@@ -46199,7 +46199,7 @@ function AimMath.usesCentre(kind, mode, mouseLocked)
     if kind == "pc" then return false end
     return mode == "Touch" or mode == "Gamepad" or mouseLocked == true
 end
--- ctx: vw, vh (viewport), mx, my (mouse), mode, locked, ox, oy (centre offset). Returns x, y, usesCentre.
+ 
 function AimMath.origin(kind, ctx)
     local vw = AimMath.finite(ctx.vw) and ctx.vw or 0
     local vh = AimMath.finite(ctx.vh) and ctx.vh or 0
@@ -46219,15 +46219,15 @@ function AimMath.origin(kind, ctx)
     end
     return AimMath.clamp(x, 0, vw), AimMath.clamp(y, 0, vh), centre
 end
--- Angle in radians between two direction vectors given as components.
+ 
 function AimMath.angleBetween(ax, ay, az, bx, by, bz)
     local la = math.sqrt(ax * ax + ay * ay + az * az)
     local lb = math.sqrt(bx * bx + by * by + bz * bz)
     if not (la > 1e-9 and lb > 1e-9) then return 0 end
     return math.acos(AimMath.clamp((ax * bx + ay * by + az * bz) / (la * lb), -1, 1))
 end
--- Fraction (0..1) of the remaining rotation to apply this frame.
--- speed: exponential follow rate; maxRate: deg/s cap (0 = none); deadDeg: no pull inside this angle; ramp: 0..1 ease-in.
+ 
+ 
 function AimMath.stepFraction(angle, speed, dt, maxRate, deadDeg, ramp)
     if not (AimMath.finite(angle) and AimMath.finite(speed) and AimMath.finite(dt)) then return 0 end
     if angle <= 0 or dt <= 0 or speed <= 0 then return 0 end
@@ -46242,7 +46242,7 @@ function AimMath.ramp(elapsed, duration)
     local t = AimMath.clamp((AimMath.finite(elapsed) and elapsed or 0) / duration, 0, 1)
     return t * t * (3 - 2 * t)
 end
--- Lower is better. "Smart" mixes crosshair distance (60%), range (25%) and health fraction (15%).
+ 
 function AimMath.score(mode, screenDist, fov, worldDist, hp, maxHp)
     if mode == "Closest distance" then return worldDist end
     if mode == "Lowest health" then return hp end
@@ -46254,7 +46254,7 @@ function AimMath.score(mode, screenDist, fov, worldDist, hp, maxHp)
     end
     return screenDist
 end
--- A new target replaces the current one only if its score is better by `margin` (0..0.9).
+ 
 function AimMath.beats(challenger, incumbent, margin)
     if incumbent == nil then return true end
     return challenger < incumbent * (1 - AimMath.clamp(margin or 0, 0, 0.9))
@@ -46273,14 +46273,14 @@ function AimMath.limitSpeed(vx, vy, vz, maxSpeed)
     end
     return vx, vy, vz
 end
--- Midpoint, length and rotation (degrees, y down) of a line drawn as a rotated Frame.
+ 
 function AimMath.lineGeometry(x1, y1, x2, y2)
     local dx, dy = x2 - x1, y2 - y1
     return (x1 + x2) / 2, (y1 + y2) / 2, math.sqrt(dx * dx + dy * dy), math.deg((math.atan2 or math.atan)(dy, dx))
 end
--- <<< AIMMATH
+ 
 
--- Mobile FOV rings and target lines use device-safe viewport coordinates, matching WorldToViewportPoint.
+ 
 local AimUI = { gui = nil, rings = {}, tgt = nil }
 function AimUI.root()
     local playerGui = LP:FindFirstChildOfClass("PlayerGui")
@@ -46400,7 +46400,7 @@ function AimView.context()
         mobile = mobile, cx = centerX, cy = centerY,
     }
 end
--- prefix is "SA" or "AA" (the option id prefix of the aim type dropdown). Returns the origin and whether it is the centre.
+ 
 function AimView.origin(prefix)
     local x, y, centre = AimMath.origin(AimMath.kind(O(prefix .. "_Type")), AimView.context())
     AimView.last[prefix] = centre
@@ -46446,8 +46446,8 @@ local aimMain = Tabs.Aim:AddLeftGroupbox("Silent Aim", "crosshair")
 local aimTarget = Tabs.Aim:AddLeftGroupbox("Targeting", "target")
 local aimFov = Tabs.Aim:AddRightGroupbox("FOV", "circle")
 local aimMisc = Tabs.Aim:AddRightGroupbox("Methods / Debug", "wrench", true)
-local ensureHooks -- defined below
-local ensureGunHook -- defined below
+local ensureHooks  
+local ensureGunHook  
 local aimBullets = Tabs.Aim:AddRightGroupbox("Bullets", "crosshair")
 aimBullets:AddToggle("GB_Vehicle", {
     Text = "Hit targets inside vehicles", Default = false,
@@ -46524,7 +46524,7 @@ pcall(function()
         Raycast = true,
     })
 end)
--- Keep the drawn FOV and its selection test in viewport coordinates.
+ 
 function SA.Observe(point)
     SA.Aim.Point, SA.Aim.At = point, os.clock()
 end
@@ -46807,7 +46807,7 @@ function ensureHooks()
     hooksInstalled = true
 end
 if HAS_DRAWING then
-    -- Drawing is still used by bullet tracers; only check that it works. The aim visuals no longer use it.
+     
     local ok, err = pcall(function()
         local circle, line = Drawing.new("Circle"), Drawing.new("Line")
         circle:Remove()
@@ -46834,8 +46834,8 @@ local function updateAim()
     AimUI.ring("SA", T("SA_On") and T("SA_FovOn") and T("SA_FovVis"), origin.X, origin.Y,
         O("SA_FovSize"), O("SA_FovCol"), O("SA_FovTrans"), T("SA_FovFill"))
 end
--- Austerity's touch lock and gamepad assist both change the camera. Suppress
--- those two paths while either hub aim mode is enabled, and restore on unload.
+ 
+ 
 local aimAssist = {}
 do
     local settings = Tabs.Assist:AddLeftGroupbox("Aim assist", "target")
@@ -46966,8 +46966,8 @@ do
         AimUI.ring("AA", false)
         aimAssist.Target, aimAssist.TargetPart = nil, nil
     end
-    -- Returns part, distance to the aim origin in px, health, max health. "Best visible" takes the first visible part
-    -- in Head, Torso, Root order; "Nearest to crosshair" takes the visible part closest to the origin.
+     
+     
     local function targetPart(player, origin, fov)
         local char = player.Character
         if not char or not char.Parent or isExcluded(player) or isAimWhitelisted(player) then return end
@@ -46999,10 +46999,10 @@ do
         return AimMath.score(mode, dist, fov, (part.Position - camPos).Magnitude, health, maxHealth)
     end
     local function release()
-        chosen, lockedPlayer = nil, nil   -- lockedPlayer reset: re-acquiring the same player restarts the smooth start
+        chosen, lockedPlayer = nil, nil    
         aimAssist.Target, aimAssist.TargetPart = nil, nil
     end
-    -- One aim frame. Returns true while a target is held.
+     
     local function step(dt, origin)
         if (aimAssist.IsSpectating and aimAssist.IsSpectating()) or not T("AA_On")
             or (O("AA_Activation") == "Right mouse held" and not UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2))
@@ -47015,7 +47015,7 @@ do
         local camPos = Camera.CFrame.Position
         local part, currentScore
         if chosen and chosen.Parent then
-            -- The current target gets a slightly larger FOV so it does not drop at the edge.
+             
             local p, dist, health, maxHealth = targetPart(chosen, origin, fov * 1.2)
             if p then part, currentScore = p, scoreOf(p, dist, health, maxHealth, fov, mode, camPos) else chosen = nil end
         else
@@ -47074,11 +47074,11 @@ do
         end
     end
 end
--- Shared Avatar-powered Player Pickers (Aim Whitelist synced across Aim Assist & Silent Aim,
--- plus one-tap Avatar pickers for Silent Aim Target and Player ESP Filter).
+ 
+ 
 ;(function()
     local syncingWhitelist = false
-    local avatarLists = {} -- { { frame=ScrollingFrame, search=TextBox, mode="wl"|"sa"|"esp", rows={} }, ... }
+    local avatarLists = {}  
 
     local function roleBadgeColor(plr)
         local pTeam, pWanted, pBounty = Config.GetPlayerStats(plr)
@@ -47304,13 +47304,13 @@ end
     end
     addWhitelistControls(Tabs.Assist, "AA_WhitelistList")
     addWhitelistControls(Tabs.Aim, "SA_WhitelistList")
-    -- Also attach compact avatar target picker to Silent Aim Targeting!
+     
     if aimTarget then
         aimTarget:AddLabel("Quick target by avatar:", true)
         attachAvatarPicker(aimTarget, "sa", IS_MOBILE and 115 or 140)
     end
 end)()
--- The silent-aim target has priority when both aim modes are active.
+ 
 local function activeAimTarget()
     local player, part
     if SA.Active and SA.Player and SA.Part then player, part = SA.Player, SA.Part
@@ -47912,7 +47912,7 @@ local function updatePlayer(plr, o, detailBudget)
     if heldTool and T("ESP_WeaponCar") then
         keyCarName, keyCarPaint = Config.GetVehicleKeyInfo(heldTool)
     end
-    -- If 2D/3D is hidden due to crowd/distance, still show compact text if enabled
+     
     if heldTool and (wants2D or wants3D) and not canShowVisual then
         showWpnText = allowDetail
     end
@@ -47954,7 +47954,7 @@ local function updatePlayer(plr, o, detailBudget)
             o.itemIcon.Visible = true
             bottomOffset = bottomOffset + scaledSz + 3
         else
-            use3D = true -- fallback to 3D if tool has no 2D TextureId
+            use3D = true  
             if o.itemIcon then o.itemIcon.Visible = false end
         end
     elseif o.itemIcon then
@@ -48406,7 +48406,7 @@ end
 track(RunService.Heartbeat:Connect(updateTeleport))
 table.insert(Cleanup, function() stopTeleport() end)
 tpOpts:AddButton({ Text = "Stop teleport / follow", Func = function() stopTeleport("Stopped") end })
--- Persistent camera observation, modeled on Infinite Yield's view/unview behavior.
+ 
 local spectating, priorSubject, priorCameraType
 aimAssist.IsSpectating = function() return spectating ~= nil end
 local spectateButton, watchedCamera, cameraWatch, respawnWatch
@@ -48447,7 +48447,7 @@ updateSpectate = function()
     end
     local char = spectating.Character
     if not char or not char.Parent then return end
-    -- IY uses the character model as the camera subject; wait for its root to appear.
+     
     if not rigRoot(char) then return end
     applyingCamera = true
     local ok, err = pcall(function()
@@ -48541,7 +48541,7 @@ local function makeRow(plr)
     btn.AutoButtonColor = true
     btn.Parent = row
     local bc = Instance.new("UICorner"); bc.CornerRadius = UDim.new(0, 4); bc.Parent = btn
-    btn.Activated:Connect(function() teleportTo(plr) end)  -- Activated works for mouse and touch
+    btn.Activated:Connect(function() teleportTo(plr) end)   
     local spec = btn:Clone()
     spec.Text = "Spec"
     spec.Position = IS_MOBILE and UDim2.new(1 / 3, 2, 0, 48) or UDim2.new(1, -96, 0.5, -15)
@@ -48750,7 +48750,7 @@ menu:AddButton({ Text = "Runtime status", Func = function()
 end })
 menu:AddButton({ Text = "Unload", Func = function() NeverLose:Unload() end })
 menu:AddLabel("Right Shift toggles the menu. Use the Austerity mobile button on touch devices.")
--- Bullet tracers: wraps Guns.Client.Effects.Tracer (used for own shots and replicated shots)
+ 
 local BT = { segs = {}, lines = {}, dots = {}, installed = false, failed = false }
 local BT_CAP = 48
 local function btEnsurePool()
@@ -48832,7 +48832,7 @@ local function updateBullets()
     for idx = #BT.segs + 1, #BT.lines do BT.lines[idx].Visible, BT.dots[idx].Visible = false, false end
 end
 
--- Ground items: Tools lying in Workspace (DropTool parents dropped tools to workspace)
+ 
 local Ground = { known = {}, items = {}, tracking = false }
 local function groundPart(tool)
     local handle = tool:FindFirstChild("Handle")
@@ -48960,8 +48960,8 @@ local function updateGround()
     end
 end
 
--- World ESP: vehicles (workspace.Vehicles) and money printers (workspace.Laptops).
--- Text lines and chams are configured separately for each kind.
+ 
+ 
 local World = { Update = function() end, Debug = function() end, Destroy = function() end }
 ;(function()
     local vGen = Tabs.World:AddLeftGroupbox("Vehicles", "car")
@@ -49451,7 +49451,7 @@ local World = { Update = function() end, Debug = function() end, Destroy = funct
     table.insert(Cleanup, World.Destroy)
 end)()
 
--- Lists contain streamed-in objects; vehicle teleport is unlimited.
+ 
 ;(function()
     local groups = {
         printer = Tabs.Objects:AddLeftGroupbox("Money printers", "printer"),
@@ -49628,9 +49628,9 @@ end)()
 end)()
 
 
--- ============================================================================
--- STEP TP ENGINE & DEDICATED TAB (100 studs / 2s CD + Wall-Safe Arrival)
--- ============================================================================
+ 
+ 
+ 
 ;(function()
     local BG = Color3.fromRGB(9, 9, 11)
     local SURF = Color3.fromRGB(14, 14, 17)
@@ -49953,9 +49953,9 @@ end)()
     end)
 end)()
 
--- ============================================================================
--- AUTO FARM ITEMS & KEEP WEAPONS TAB (Select Items First -> Wait Until Drop -> Step TP + Top-Down Pickup)
--- ============================================================================
+ 
+ 
+ 
 ;(function()
     local BG = Color3.fromRGB(9, 9, 11)
     local SURF = Color3.fromRGB(14, 14, 17)
@@ -50270,7 +50270,7 @@ end)()
                         for name, sample in pairs(samples) do
                             if not farmCards[name] then farmCards[name] = makeFarmCard(name, sample) end
                         end
-                        -- Also show previously saved selections even before their model is seen
+                         
                         for name in pairs(selectedFarm) do
                             if not farmCards[name] then farmCards[name] = makeFarmCard(name, nil) end
                         end
@@ -50283,7 +50283,7 @@ end)()
         end
     end)
 
-    -- Overhead Top-Down Camera Pickup helper (camera above character/item looking straight down)
+     
     local function pickupWithOverheadCamera(tool, part)
         local cam = Workspace.CurrentCamera
         local prevType, prevCF = cam and cam.CameraType, cam and cam.CFrame
@@ -50334,9 +50334,9 @@ end)()
         return n
     end
 
-    -- Auto Farm Wait-and-Grab Loop:
-    -- 1) If no selected item is on the ground -> waits silently with live "Waiting..." status
-    -- 2) The moment any selected item appears on the ground -> Step TP (50st/2s) -> Top-Down Camera Pickup -> Repeat/Wait
+     
+     
+     
     local farmWake = false
     track(Workspace.DescendantAdded:Connect(function(d)
         if not Unloaded and T("AF_On") and d:IsA("Tool") then farmWake = true end
@@ -50349,7 +50349,7 @@ end)()
             if not T("AF_On") then
                 setFarmStatus("Status: OFF (select items & enable)", MUTED)
             elseif Config.IsStepTPActive and Config.IsStepTPActive() then
-                -- Step TP is currently in progress
+                 
             else
                 local selCount = countSelected()
                 if not T("AF_All") and selCount == 0 then
@@ -50391,7 +50391,7 @@ end)()
                                 end
                                 pickupWithOverheadCamera(bestTool, bestPart)
                             end
-                            -- Optional return to Safe Spot after grabbing, then resume waiting
+                             
                             if not Unloaded and T("AF_On") and T("AF_Return") and Config.GetSafeSpot then
                                 local home = Config.GetSafeSpot()
                                 if home then
@@ -50409,7 +50409,7 @@ end)()
                                 end
                             end
                         else
-                            -- Nothing on ground yet -> WAIT until one spawns/drops!
+                             
                             local msg = T("AF_All") and "Waiting for ANY item to drop..." or ("Waiting for " .. selCount .. " selected item(s)...")
                             setFarmStatus("Status: " .. msg, GREEN)
                         end
@@ -50420,10 +50420,10 @@ end)()
     end)
 end)()
 
--- ============================================================================
--- EXTRAS & UTILITY SUITE v33 (Respawn + Death Return + Dash + InfJump + BHop
--- + Spinbot + Instant Prompts + Anti-AFK + Anti-Void + Anti-Sit + Alerts + FPS + Server)
--- ============================================================================
+ 
+ 
+ 
+ 
 ;(function()
     local gLife = Tabs.Extras:AddLeftGroupbox("Respawn & Survival", "heart")
     local gMove = Tabs.Extras:AddLeftGroupbox("Movement & Combat Fun", "zap")
@@ -50484,7 +50484,7 @@ end)()
         end
     end
 
-    -- 1. Respawn & Survival controls
+     
     gLife:AddButton({ Text = "Instant Respawn (Bindable)", Func = doRespawn })
     gLife:AddToggle("EX_DeathReturn", { Text = "Auto return to death/respawn spot", Default = false })
     gLife:AddSlider("EX_DeathDelay", { Text = "Return delay after spawn", Default = 0.6, Min = 0.1, Max = 3.0, Rounding = 1, Suffix = " s" })
@@ -50492,7 +50492,7 @@ end)()
     gLife:AddToggle("EX_AntiVoid", { Text = "Anti-Void (save from falling)", Default = true })
     gLife:AddLabel("Respawn has a PC Keybind & Mobile Touch Button in the Keybind tab.", true)
 
-    -- 2. Movement & Combat Fun controls
+     
     gMove:AddToggle("EX_InfJump", { Text = "Infinite Jump (mid-air)", Default = false })
     gMove:AddToggle("EX_BHop", { Text = "Bunny Hop (auto momentum)", Default = false })
     gMove:AddSlider("EX_BHopSpeed", { Text = "BHop boost speed", Default = 28, Min = 18, Max = 42, Rounding = 0 })
@@ -50502,13 +50502,13 @@ end)()
     gMove:AddSlider("EX_SpinSpeed", { Text = "Spin speed", Default = 25, Min = 5, Max = 90, Rounding = 0 })
     gMove:AddToggle("EX_HitSound", { Text = "Hitmarker sound on target hit", Default = true })
 
-    -- 3. World & QOL controls
+     
     gQol:AddToggle("EX_InstPrompt", { Text = "Instant ProximityPrompt (0s hold)", Default = false })
     gQol:AddToggle("EX_AntiAfk", { Text = "Anti-AFK (no 20m idle kick)", Default = true })
     gQol:AddToggle("EX_JoinAlerts", { Text = "Player Join / Leave alerts", Default = false })
     gQol:AddToggle("EX_WantedAlerts", { Text = "Wanted / High Bounty alerts", Default = false })
 
-    -- 4. Server & Performance controls
+     
     gSrv:AddButton({ Text = "FPS Booster (Potato Mode)", Func = function()
         local count = 0
         pcall(function()
@@ -50559,7 +50559,7 @@ end)()
         end
     end })
 
-    -- Death spot tracker & auto-return on CharacterAdded
+     
     local function hookCharDeath(char)
         if not char then return end
         local hum = char:WaitForChild("Humanoid", 5)
@@ -50589,7 +50589,7 @@ end)()
         end
     end))
 
-    -- Infinite Jump
+     
     track(UIS.JumpRequest:Connect(function()
         if Unloaded or not T("EX_InfJump") then return end
         local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
@@ -50598,7 +50598,7 @@ end)()
         end
     end))
 
-    -- Instant ProximityPrompt (0s HoldDuration)
+     
     local savedPrompts = {}
     local function applyPrompt(p)
         if p and p:IsA("ProximityPrompt") then
@@ -50617,7 +50617,7 @@ end)()
     end))
     local promptWasOn = false
 
-    -- Anti-AFK
+     
     local vu = nil
     pcall(function() vu = svc("VirtualUser") end)
     track(LP.Idled:Connect(function()
@@ -50629,7 +50629,7 @@ end)()
         end
     end))
 
-    -- Player Join / Leave Alerts
+     
     track(Players.PlayerAdded:Connect(function(plr)
         if not Unloaded and T("EX_JoinAlerts") and plr ~= LP then
             notify("Player Joined", plr.DisplayName .. " (@" .. plr.Name .. ")")
@@ -50641,7 +50641,7 @@ end)()
         end
     end))
 
-    -- Hitmarker Sound on active Aim Target HP drop
+     
     local hitSound = Instance.new("Sound")
     hitSound.Name = "AusterityHitmarker"
     hitSound.SoundId = "rbxassetid://160432334"
@@ -50649,7 +50649,7 @@ end)()
     pcall(function() hitSound.Parent = svc("SoundService") end)
     local lastAimPlr, lastAimHp = nil, nil
 
-    -- Main Extras Heartbeat (BHop, Spinbot, Anti-Sit, Anti-Void, InstantPrompt sync, Hitmarker, Wanted alerts)
+     
     local spinAngle, slowTick, knownWanted = 0, 0, {}
     track(RunService.Heartbeat:Connect(function(dt)
         if Unloaded then return end
@@ -50657,13 +50657,13 @@ end)()
         local hum = char and char:FindFirstChildOfClass("Humanoid")
         local root = rigRoot(char)
 
-        -- Anti-Sit
+         
         if T("EX_AntiSit") and hum and hum.Sit then
             hum.Sit = false
             hum:ChangeState(Enum.HumanoidStateType.Jumping)
         end
 
-        -- Anti-Void
+         
         if T("EX_AntiVoid") and root and hum and hum.Health > 0 then
             if hum.FloorMaterial ~= Enum.Material.Air and root.Position.Y > -40 then
                 lastSafeGroundCF = root.CFrame
@@ -50674,7 +50674,7 @@ end)()
             end
         end
 
-        -- Bunny Hop
+         
         if T("EX_BHop") and hum and root and hum.Health > 0 and not hum.Sit and not T("MV_Fly") then
             local md = hum.MoveDirection
             if md.Magnitude > 0.1 then
@@ -50687,13 +50687,13 @@ end)()
             end
         end
 
-        -- Spinbot (Anti-Aim)
+         
         if T("EX_Spin") and root and hum and hum.Health > 0 and not hum.Sit and not T("MV_Fly") then
             spinAngle = (spinAngle + dt * (O("EX_SpinSpeed") or 25) * 12) % 360
             root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, math.rad(spinAngle), 0)
         end
 
-        -- Hitmarker check on active aim target
+         
         if T("EX_HitSound") then
             local tPlr = activeAimTarget()
             if tPlr and tPlr.Character then
@@ -50707,7 +50707,7 @@ end)()
             end
         end
 
-        -- Periodic checks (Instant Prompts & Wanted Alerts)
+         
         slowTick = slowTick + dt
         if slowTick >= 1.0 then
             slowTick = 0
@@ -50745,10 +50745,10 @@ end)()
 end)()
 
 
--- ============================================================================
--- EXTRAS EXPANSION v34 (Waypoints Manager + Panic/Legit Mode + Low-HP Auto-Escape
--- + Air Walk Platform + Low Gravity + Car Nitro & Brake + Click Delete + Proximity Radar)
--- ============================================================================
+ 
+ 
+ 
+ 
 ;(function()
     local gWay = Tabs.Extras:AddLeftGroupbox("Waypoints (Saved Map TPs)", "map-pin")
     local gTac = Tabs.Extras:AddRightGroupbox("Tactical, Panic & Car Nitro", "shield")
@@ -50848,7 +50848,7 @@ end)()
         notify("Waypoints", "Deleted: " .. n)
     end })
 
-    -- Tactical: Panic Mode, Low-HP Escape, Car Nitro, Proximity Alert
+     
     local panicSnapshot = nil
     local PANIC_TOGGLES = {
         "SA_On", "AA_On", "ESP_On", "VH_On", "PR_On", "GI_On", "BT_On",
@@ -50908,7 +50908,7 @@ end)()
     gTac:AddToggle("EX_ProxAlert", { Text = "Proximity Warning (player behind/near)", Default = false })
     gTac:AddSlider("EX_ProxDist", { Text = "Warning radius", Default = 45, Min = 15, Max = 140, Rounding = 0, Suffix = " st" })
 
-    -- Physics, AirWalk & Click-Delete
+     
     gFun:AddToggle("EX_AirWalk", { Text = "Air Walk (invisible sky floor)", Default = false })
     gFun:AddToggle("EX_LowGrav", { Text = "Low Gravity (Moon Mode)", Default = false })
     gFun:AddSlider("EX_GravVal", { Text = "Gravity value", Default = 55, Min = 15, Max = 196, Rounding = 0 })
@@ -50958,7 +50958,7 @@ end)()
         if not proc then clickDeleteAt(pos) end
     end))
 
-    -- AirWalk platform
+     
     local airPad = nil
     local origGravity = Workspace.Gravity
     local gravModified = false
@@ -50978,7 +50978,7 @@ end)()
         local root = rigRoot(char)
         local hum = char and char:FindFirstChildOfClass("Humanoid")
 
-        -- 1. Air Walk invisible floor under feet
+         
         if T("EX_AirWalk") and root and hum and hum.Health > 0 and not hum.Sit then
             if not airPad or not airPad.Parent then
                 airPad = Instance.new("Part")
@@ -50994,7 +50994,7 @@ end)()
             airPad = nil
         end
 
-        -- 2. Low Gravity
+         
         if T("EX_LowGrav") then
             gravModified = true
             Workspace.Gravity = O("EX_GravVal") or 55
@@ -51003,7 +51003,7 @@ end)()
             Workspace.Gravity = origGravity
         end
 
-        -- 3. 3D Waypoint Markers
+         
         if T("WP_Markers") and Camera then
             local camPos = Camera.CFrame.Position
             for name, w in pairs(waypoints) do
@@ -51019,7 +51019,7 @@ end)()
             for _, holder in pairs(wpLabels) do Visuals.hide(holder, "lbl") end
         end
 
-        -- 4. Low-HP Auto-Escape
+         
         if T("EX_AutoEscape") and hum and root and hum.Health > 0 and hum.MaxHealth > 0 then
             local pct = (hum.Health / hum.MaxHealth) * 100
             if pct <= (O("EX_EscapeHp") or 30) and os.clock() - lastEscapeAt > 5 then
@@ -51073,10 +51073,10 @@ end)()
 end)()
 
 
--- ============================================================================
--- HOME QUICK HUB & V35 EXPANSION (One-Tap Presets + Live Feature Search + Active Modules HUD
--- + Auto-Heal Medkit + Equip Best Weapon + Anti-Ragdoll + No-Fall + Car Flip/Speed + Kill Feed)
--- ============================================================================
+ 
+ 
+ 
+ 
 ;(function()
     local BG = Color3.fromRGB(9, 9, 11)
     local SURF = Color3.fromRGB(14, 14, 17)
@@ -51090,7 +51090,7 @@ end)()
     local gPres = Tabs.Home:AddLeftGroupbox("One-Tap Presets", "sliders")
     local gSearch = Tabs.Home:AddRightGroupbox("Quick Feature Search", "search")
 
-    -- 1. Quick Controls (synced 1:1 with real toggles)
+     
     local quickMap = {
         { id = "SA_On", label = "Silent Aim" },
         { id = "AA_On", label = "Aim Assist" },
@@ -51139,7 +51139,7 @@ end)()
     gQuick:AddButton({ Text = "Instant Respawn", Func = function() if Config.Actions.Respawn then Config.Actions.Respawn() end end })
     gQuick:AddButton({ Text = "Panic / Legit Mode", Func = function() if Config.Actions.Panic then Config.Actions.Panic() end end })
 
-    -- 2. One-Tap Presets
+     
     local function applyPreset(name, onList, offList)
         for _, id in ipairs(offList or {}) do if Toggles[id] then Toggles[id]:SetValue(false) end end
         for _, id in ipairs(onList or {}) do if Toggles[id] then Toggles[id]:SetValue(true) end end
@@ -51166,7 +51166,7 @@ end)()
         notify("Preset", "All modules turned OFF")
     end })
 
-    -- 3. Live Feature Search across ALL toggles & actions
+     
     local searchCatalog = {
         { id = "SA_On", name = "Silent Aim", tag = "Aim" },
         { id = "AA_On", name = "Aim Assist", tag = "Aim" },
@@ -51275,7 +51275,7 @@ end)()
         pcall(function() gSearch.tab:Resize() end)
     end
 
-    -- 4. Active Modules HUD (ArrayList on top-right)
+     
     local arrGui = Instance.new("ScreenGui")
     arrGui.Name, arrGui.ResetOnSpawn, arrGui.IgnoreGuiInset = "AusterityArrayList", false, true
     arrGui.DisplayOrder = 38
@@ -51324,7 +51324,7 @@ end)()
         arrPills[i] = { id = sp.id, frame = p }
     end
 
-    -- 5. V35 NEW FEATURES in Tabs.Extras
+     
     local gV35 = Tabs.Extras:AddRightGroupbox("Combat & Vehicle Pro (v35)", "flame")
     gV35:AddToggle("EX_AutoHeal", { Text = "Auto-Heal (use Medkit / Vitamins)", Default = false })
     gV35:AddSlider("EX_HealHp", { Text = "Auto-Heal HP threshold", Default = 55, Min = 15, Max = 90, Rounding = 0, Suffix = "%" })
@@ -51398,7 +51398,7 @@ end)()
     gV35:AddButton({ Text = "Flip Vehicle Upright (Bindable)", Func = doFlipCar })
     gV35:AddButton({ Text = "Spectate Nearest Player (Bindable)", Func = doSpecNear })
 
-    -- Nearby Kill / Death Feed hook
+     
     local hookedDeaths = setmetatable({}, { __mode = "k" })
     local function watchPlrDeath(plr)
         if plr == LP then return end
@@ -51424,7 +51424,7 @@ end)()
     for _, p in ipairs(Players:GetPlayers()) do watchPlrDeath(p) end
     track(Players.PlayerAdded:Connect(watchPlrDeath))
 
-    -- Main loop for Quick Hub sync, ArrayList, Auto-Heal, Anti-Ragdoll, No-Fall & Car Boost
+     
     local uiAcc, lastHealAt = 0, 0
     track(RunService.Heartbeat:Connect(function(dt)
         if Unloaded then return end
@@ -51432,7 +51432,7 @@ end)()
         local hum = char and char:FindFirstChildOfClass("Humanoid")
         local root = rigRoot(char)
 
-        -- Anti-Ragdoll / Anti-Stun
+         
         if T("EX_AntiRag") and hum and hum.Health > 0 then
             local st = hum:GetState()
             if st == Enum.HumanoidStateType.FallingDown or st == Enum.HumanoidStateType.Ragdoll or st == Enum.HumanoidStateType.Physics then
@@ -51443,7 +51443,7 @@ end)()
             end
         end
 
-        -- No-Fall / Soft Landing
+         
         if T("EX_NoFall") and root and hum and hum.Health > 0 and not hum.Sit then
             local v = root.AssemblyLinearVelocity
             if v.Y < -52 then
@@ -51451,7 +51451,7 @@ end)()
             end
         end
 
-        -- Vehicle Speed Multiplier
+         
         if T("EX_CarBoost") and hum and hum.SeatPart and hum.SeatPart:IsA("VehicleSeat") then
             local seat = hum.SeatPart
             if seat.ThrottleFloat ~= 0 then
@@ -51462,7 +51462,7 @@ end)()
             end
         end
 
-        -- Auto-Heal Medkit / Vitamins
+         
         if T("EX_AutoHeal") and hum and hum.Health > 0 and hum.MaxHealth > 0 and os.clock() - lastHealAt > 3.5 then
             local pct = (hum.Health / hum.MaxHealth) * 100
             if pct <= (O("EX_HealHp") or 55) then
@@ -51496,12 +51496,12 @@ end)()
             end
         end
 
-        -- UI sync (10 Hz)
+         
         uiAcc = uiAcc + dt
         if uiAcc < 0.12 then return end
         uiAcc = 0
 
-        -- Active Modules HUD
+         
         local showArr = T("HM_ArrayList")
         arrFrame.Visible = showArr
         if showArr then
@@ -51510,7 +51510,7 @@ end)()
             end
         end
 
-        -- Sync Quick Controls & Search rows only while menu is open
+         
         if Library.Toggled then
             for id, ui in pairs(quickBtns) do
                 local on = T(id)
@@ -51537,12 +51537,12 @@ end)()
     end)
 end)()
 
--- ============================================================================
--- VISUALS SUITE v26 (Brutal Minimalist Animated Preview Windows for ALL Visuals
--- + Interactive 3D Character Studio + Full Settings & Profile Sync)
--- ============================================================================
+ 
+ 
+ 
+ 
 
--- Shared Animated Preview Card Engine & Headless Option State (0 extra locals in main)
+ 
 ;(function()
     local BG = Color3.fromRGB(9, 9, 11)
     local SURF = Color3.fromRGB(14, 14, 17)
@@ -51578,7 +51578,7 @@ end)()
         table.insert(animRegistry, { container = container, fn = fn })
     end
 
-    -- Helper to create a clean brutalist animated card grid inside any Obsidian groupbox
+     
     function Config.CreateAnimGrid(group, cols, cellH, count)
         local container = group and group.tab and group.tab.Container
         if not container then return nil end
@@ -51647,7 +51647,7 @@ end)()
         }
     end
 
-    -- Single throttled animation driver (~25 FPS) that only runs when menu is open & container visible
+     
     local animT, accum = 0, 0
     track(RunService.RenderStepped:Connect(function(dt)
         if Unloaded or not Library.Toggled then return end
@@ -51665,7 +51665,7 @@ end)()
     end))
 end)()
 
--- 0. INTERACTIVE 3D CHARACTER STUDIO (Top-Right of Visuals tab: drag to spin 360°, tap hotspots on 3D avatar!)
+ 
 ;(function()
     local gStudio = Tabs.Visuals:AddRightGroupbox("3D Visuals Studio (Tap & Spin)", "sparkles")
     gStudio:AddLabel("Drag 3D avatar to rotate. Tap badges directly on your character to toggle FX live!", true)
@@ -51906,7 +51906,7 @@ end)()
     table.insert(Cleanup, function() pcall(function() wrap:Destroy() end) end)
 end)()
 
--- 1. WORLD SHADERS & CUSTOM SKYBOX (Live Animated Scene & Sky Windows!)
+ 
 ;(function()
     local Lighting = svc("Lighting")
     local gWorld = Tabs.Visuals:AddLeftGroupbox("World Shaders (Animated)", "sun")
@@ -51999,7 +51999,7 @@ end)()
     gWorld:AddToggle("VW_NoFog", { Text = "Remove fog", Default = false })
     gWorld:AddToggle("VW_NoShadow", { Text = "Disable shadows (FPS)", Default = false })
 
-    -- Animated Skybox Cards
+     
     local skyCards, skyAnims = {}, {}
     local function syncSkyCards()
         local cur = O("VS_Preset") or "Default"
@@ -52248,7 +52248,7 @@ end)()
     table.insert(Cleanup, restoreLighting)
 end)()
 
--- 2. WEATHER SYSTEM (Live Animated Weather Preview Windows!)
+ 
 ;(function()
     local gWea = Tabs.Visuals:AddLeftGroupbox("Weather FX (Animated)", "cloud-rain")
 
@@ -52367,7 +52367,7 @@ end)()
     table.insert(Cleanup, destroyWeather)
 end)()
 
--- 3. CHARACTER FX (Animated Windows for Body Auras, Walk Trails, Self Chams, China Hat & Ground Ring!)
+ 
 ;(function()
     local gAura = Tabs.Visuals:AddRightGroupbox("Body Auras (Animated)", "sparkles")
     local gTrail = Tabs.Visuals:AddRightGroupbox("Walk Trails (Animated)", "wind")
@@ -52391,7 +52391,7 @@ end)()
     }
     local MAT_ORDER = { "ForceField", "Neon", "Glass", "SmoothPlastic" }
 
-    -- A. Animated Body Aura Windows
+     
     local auraCards, auraAnims = {}, {}
     local function syncAuraCards()
         local on, cur = T("CFX_Aura"), O("CFX_AuraStyle") or "Sparkles"
@@ -52411,7 +52411,7 @@ end)()
                 end
                 syncAuraCards()
             end)
-            -- Central silhouette core + orbiting particles
+             
             local core = Instance.new("Frame")
             core.AnchorPoint, core.Position, core.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.52), UDim2.fromOffset(8, 16)
             core.BackgroundColor3, core.BorderSizePixel = Color3.fromRGB(36, 36, 44), 0
@@ -52450,7 +52450,7 @@ end)()
         :AddColorPicker("CFX_AuraCol", { Default = Color3.fromRGB(214, 31, 44), Title = "Custom aura color" })
     syncAuraCards()
 
-    -- B. Animated Walk Trail Windows
+     
     local trailCards, trailAnims = {}, {}
     local function syncTrailCards()
         local on, cur = T("CFX_Trail"), O("CFX_TrailStyle") or "Aurora"
@@ -52512,7 +52512,7 @@ end)()
     gTrail:AddLabel("Custom trail color"):AddColorPicker("CFX_TrailCol", { Default = Color3.fromRGB(214, 31, 44), Title = "Trail custom color" })
     syncTrailCards()
 
-    -- C. Animated Self Chams Material Cards + Hat & Ring Tuning
+     
     local matCards, matAnims = {}, {}
     local function syncMatCards()
         local on, cur = T("CFX_SelfCham"), O("CFX_SelfMat") or "ForceField"
@@ -52748,7 +52748,7 @@ end)()
     end)
 end)()
 
--- 4. CAMERA, FOV, ANIMATED WEAPON SKIN CARDS & WORLD X-RAY
+ 
 ;(function()
     local gCam = Tabs.Visuals:AddRightGroupbox("Camera, Weapon Skin & X-Ray", "camera")
     local WMAT_ORDER = { "ForceField", "Neon", "Glass", "Metal", "SmoothPlastic" }
@@ -52904,7 +52904,7 @@ end)()
     end)
 end)()
 
--- 5. HUD & OVERLAYS (Watermark, Offscreen Arrows, 2D Minimap Radar, Live Animated Crosshair Cards, Target HUD)
+ 
 ;(function()
     local gHud = Tabs.Interface:AddLeftGroupbox("HUD, Radar & Crosshair", "compass")
     local CROSS_ORDER = { "Plus", "Gap Cross", "Spinning", "Dot" }
@@ -53233,7 +53233,7 @@ end)()
     end))
     table.insert(Cleanup, function() pcall(function() gui:Destroy() end) end)
 end)()
--- Unified preview: the original character stage and the Austerity preview modes.
+ 
 ;(function()
     local theme = NeverLose.Lib.theme
     local BG = Color3.fromRGB(8, 8, 13)
@@ -53253,7 +53253,7 @@ end)()
         pcall(function() gui:Destroy() end)
     end)
 
-    -- Narrow flush "<" / ">" handle attached to middle of Window.MainFrame right edge
+     
     local tabHandle = Instance.new("TextButton")
     tabHandle.Name = "PreviewSideHandle"
     tabHandle.AnchorPoint = Vector2.new(0, 0.5)
@@ -53354,7 +53354,7 @@ end)()
         b.Activated:Connect(function() activeTab = name end)
     end
 
-    -- Secondary selector bar (used by Car & Sky tabs)
+     
     local selBar = Instance.new("Frame")
     selBar.BackgroundTransparency = 1
     selBar.Position, selBar.Size = UDim2.fromOffset(8, 76), UDim2.new(1, -16, 0, 22)
@@ -53414,7 +53414,7 @@ end)()
         end
     end
 
-    -- Drag on canvas to rotate 3D preview manually
+     
     local spinEnabled, spinDrag, spinIn, spinLastX, spinAngle = true, false, nil, 0, 18
     canvas.InputBegan:Connect(function(inp)
         if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
@@ -53431,7 +53431,7 @@ end)()
     end))
     track(UIS.InputEnded:Connect(function(inp) if inp == spinIn then spinDrag, spinIn = false, nil end end))
 
-    -- Bottom compact bar (state switcher / quick aura toggles)
+     
     local bottomBar = Instance.new("Frame")
     bottomBar.BackgroundTransparency = 1
     bottomBar.Position, bottomBar.Size = UDim2.new(0, 8, 1, -28), UDim2.new(1, -16, 0, 22)
@@ -53455,7 +53455,7 @@ end)()
         spinBtn.TextColor3 = spinEnabled and theme.accent or theme.dim
     end)
 
-    -- Quick Aura toggle strip (visible only in Aura tab)
+     
     local auraStrip = Instance.new("Frame")
     auraStrip.BackgroundTransparency, auraStrip.Size, auraStrip.Visible, auraStrip.Parent = 1, UDim2.fromScale(1, 1), false, bottomBar
     local auraBtns = {}
@@ -53480,11 +53480,11 @@ end)()
         auraBtns[sp.id] = { btn = ab, stroke = as }
     end
 
-    -- === SHARED 3D CHARACTER LAYER (used by Player & Aura tabs!) ===
+     
     local pLayer = Instance.new("Frame")
     pLayer.BackgroundTransparency, pLayer.Size, pLayer.Parent = 1, UDim2.fromScale(1, 1), canvas
 
-    -- Subtle crimson ground glow under feet (like the concept)
+     
     local footGlow = Instance.new("Frame")
     footGlow.AnchorPoint, footGlow.Position, footGlow.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 58), UDim2.fromOffset(104, 24)
     footGlow.BackgroundColor3, footGlow.BackgroundTransparency, footGlow.BorderSizePixel, footGlow.ZIndex = CRIMSON, 0.72, 0, 1
@@ -53497,7 +53497,7 @@ end)()
     pViewport.Ambient, pViewport.LightColor = Color3.fromRGB(205, 208, 218), Color3.new(1, 1, 1)
     pViewport.Parent = pLayer
 
-    -- ESP Overlays on Player tab
+     
     local espOverlay = Instance.new("Frame")
     espOverlay.BackgroundTransparency, espOverlay.Size, espOverlay.ZIndex, espOverlay.Parent = 1, UDim2.fromScale(1, 1), 3, pLayer
 
@@ -53587,7 +53587,7 @@ end)()
     pTracer.AnchorPoint, pTracer.Position, pTracer.Size = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -2), UDim2.fromOffset(1, 28)
     pTracer.BorderSizePixel, pTracer.ZIndex, pTracer.Parent = 0, 5, espOverlay
 
-    -- === SKY / SHADER PREVIEW LAYER ===
+     
     local skyLayer = Instance.new("Frame")
     skyLayer.BackgroundTransparency, skyLayer.Size, skyLayer.Visible, skyLayer.Parent = 1, UDim2.fromScale(1, 1), false, canvas
     local skyBg = Instance.new("Frame")
@@ -53612,7 +53612,7 @@ end)()
     skyInfo.Size, skyInfo.TextWrapped = UDim2.new(1, -12, 0, 48), true
     skyInfo.TextColor3, skyInfo.TextSize = WHITE, 10
 
-    -- === WORLD 3D LAYER (Car & Printer) ===
+     
     local wLayer = Instance.new("Frame")
     wLayer.BackgroundTransparency, wLayer.Size, wLayer.Visible, wLayer.Parent = 1, UDim2.fromScale(1, 1), false, canvas
     local wViewport = Instance.new("ViewportFrame")
@@ -53635,7 +53635,7 @@ end)()
     wTextLbl.Font, wTextLbl.TextStrokeTransparency, wTextLbl.TextStrokeColor3 = Enum.Font.Code, 0, Color3.new(0, 0, 0)
     wTextLbl.TextWrapped, wTextLbl.TextYAlignment, wTextLbl.Parent = true, Enum.TextYAlignment.Top, wLayer
 
-    -- State & 3D FX inside Preview Viewport
+     
     local vehNames, vehIdx = Config.GetAllVehicleNames(), 1
     local vehStateIdx, vehStates = 1, { "Empty", "Open", "Occupied" }
     local prFull = false
@@ -53833,7 +53833,7 @@ end)()
             wCam.CFrame = CFrame.lookAt(wCenter + Vector3.new(math.sin(rad) * wDist, wDist * 0.28, math.cos(rad) * wDist), wCenter)
         end
 
-        -- Live 3D Auras inside Preview Panel (shown in Aura tab)
+         
         local inAura = activeTab == "Aura"
         if inAura or auraWasActive then
         local hatOn = inAura and T("CFX_Hat")
@@ -53910,7 +53910,7 @@ end)()
                     buildPreviewAuraParts(sh)
                 end
             end
-            -- Self chams in Aura tab, ESP chams in Player tab
+             
             local selfMatOn = inAura and T("CFX_SelfCham")
             local selfMat = Enum.Material[O("CFX_SelfMat") or "ForceField"] or Enum.Material.ForceField
             local selfCol = O("CFX_SelfCol") or CRIMSON

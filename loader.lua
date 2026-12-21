@@ -1,4 +1,4 @@
--- Phoneixe Loader: keyless manual selection of public game scripts.
+ 
 local SETTINGS = {
     rawBase = "https://raw.githubusercontent.com/menfood27-prog/loader/main/",
     scripts = {

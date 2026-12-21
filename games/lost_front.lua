@@ -12,28 +12,28 @@ do
 	end
 	env.__ProjectXLoading = os.clock()
 end
--- ================================================================
--- Project x v4  (The Lost Front)
--- Menu, ready visuals and watermark: message_mobile (renamed to Project x)
--- Assets: salad_assets.zip, stored in the executor workspace folder ProjectX/ (missing files are downloaded on start)
--- Game functions: ProjectX_v3 - silent aim, aim, trigger bots, ESP players / drones / ammo, chams, skeleton,
---                 HP bar, radar, world visual, movement, FOV changer, 3D person, hands skin.
--- Removed: Worst 2 modules and the Tiburon loader of v3 (message_mobile already has these visuals),
---          the Murder Mystery 2 combat / farm parts of message_mobile.
--- ================================================================
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 
--- THE ONE ASSET SETTING: URL of the folder that holds the UNPACKED salad_assets.zip
+ 
 -- (that folder contains Assets/, Sounds/ and mm2_weapons.json). Must start with https:// and end with "/".
--- Example for a GitHub repo with the zip content in its root:
---     "https://raw.githubusercontent.com/<user>/<repo>/main/"
--- You can also set it before running the script:  getgenv().PROJECTX_ASSET_URL = "https://.../"
--- Empty = no download; files already in workspace/ProjectX/ are used as they are.
+ 
+ 
+ 
+ 
 local PROJECTX_ASSET_BASE_URL = ""
 
--- ============ asset bootstrap (runs before the menu) ============
+ 
 -- Data only: the file list is fixed in this script (paths can never come from the server), every download is
--- checked against the exact byte size from the zip, the two .bin files (Lua data tables that fx.lua loads) are
--- also checked by CRC32, and nothing downloaded is ever executed here.
+ 
+ 
 do
 local ok, err = pcall(function()
 	local env = (getgenv and getgenv()) or _G
@@ -908,7 +908,7 @@ local ok, err = pcall(function()
 		{"Assets/uisounds/enable_bubble.wav", 51500},
 		{"Sounds/mc bow.ogg", 10428},
 		{"Sounds/skeet.ogg", 9756},
-		-- animated effect icons (4x4 sprite sheets, 128 px cells), generated from Assets/fxthumbs
+		 
 		{"Assets/fxanim/Cosmetic_214Vision.jpg", 26849},
 		{"Assets/fxanim/Cosmetic_AlchemistBelt.jpg", 30200},
 		{"Assets/fxanim/Cosmetic_AmethystStaff.jpg", 28220},
@@ -1660,7 +1660,7 @@ local ok, err = pcall(function()
 	local base = rawget(env, "PROJECTX_ASSET_URL")
 	if type(base) ~= "string" or base == "" then base = PROJECTX_ASSET_BASE_URL end
 	if type(base) ~= "string" or not string.match(base, "^https://[%w%.%-]+/") then
-		base = nil -- no own host set: the built-in asset packs below are downloaded instead
+		base = nil  
 	elseif string.sub(base, -1) ~= "/" then
 		base = base .. "/"
 	end
@@ -1729,12 +1729,12 @@ local ok, err = pcall(function()
 		gui.Parent = (gethui and gethui()) or game:GetService("CoreGui")
 	end)
 
-	-- built-in asset packs: all FILES back to back in FILES order, hosted as public files (3 downloads instead of ~1500)
+	 
 	local PACK_BASE = "https://www.sim.ai/api/files/public/"
 	local PACKS = {
-		{ token = "DtPL_qOkKdXTFBAWDqxwT", first = 1, last = 837, size = 20949064 }, -- px_assets_1.bin
-		{ token = "diMm8nkElwlZFgD75z3E1", first = 838, last = 1308, size = 20970588 }, -- px_assets_2.bin
-		{ token = "6a7LkxKI3sTdJu_9tqqJw", first = 1309, last = 1568, size = 9349072 }, -- px_assets_3.bin
+		{ token = "DtPL_qOkKdXTFBAWDqxwT", first = 1, last = 837, size = 20949064 },  
+		{ token = "diMm8nkElwlZFgD75z3E1", first = 838, last = 1308, size = 20970588 },  
+		{ token = "6a7LkxKI3sTdJu_9tqqJw", first = 1309, last = 1568, size = 9349072 },  
 	}
 	local failed = {}
 	local bytes, saved = 0, 0
@@ -5276,7 +5276,7 @@ function Configuration.load(environment, httpService, versions)
 		end
 		if saved then settings = Configuration.merge(settings, saved) end
 		Configuration.migrate(settings)
-		-- [Project x v5] saved colours / sliders stay, but nothing is switched on by itself at start
+		 
 		local function offAll(t, depth)
 			if depth > 4 or type(t) ~= "table" then return end
 			for k, v in pairs(t) do
@@ -32698,7 +32698,7 @@ function WeaponSkins.install(context)
 	return state, state.destroy
 end
 local GameEffects = {}
--- [Project x v5] Knife Effects (Unlock All Effects) removed; GameEffects.Kill kept
+ 
 GameEffects.Kill = {}
 GameEffects.Kill.knifeEffects = {"Slash", "Sever", "Shred", "Execution", "Blood", "Reaper", "Soul", "Crows", "Shatter", "Void", "Impale", "KnifeRain",
 	"Inferno", "Shadow", "Vampire", "Petrify", "Sand", "Poison", "Ninja", "Dragon", "ShadowClones", "Judgment", "Hellfire", "BlackFlash",
@@ -42021,7 +42021,7 @@ function VisualWorld.install(context)
 	local defaults = VisualWorld.defaults(env)
 	local state = {context = context, defaults = defaults, values = table.clone(defaults), controls = {}, presets = visualPresets(env),
 		saved = {}, effects = {}, owned = {}, neons = {}, materialPrevious = {}, materialVariants = {}, materialSet = "Game", epoch = 0, batch = true}
-	pcall(function() env.getgenv().ProjectXSaladWorld = state end) -- [v6] read by the Project x conflict guard
+	pcall(function() env.getgenv().ProjectXSaladWorld = state end)  
 	local v = state.values
 	local function changed(key, value)
 		v[key] = value
@@ -43295,7 +43295,7 @@ function Weather.install(context)
 		recipes = recipes, grades = grades, skies = weatherSkies(env), controls = {}, nodes = {}, voices = {},
 		invisible = setmetatable({}, {__mode = "k"}), phase = 0, envClock = 0, envDark = 0, visibility = 0,
 		frameElapsed = 0, probeElapsed = 1, audioLevel = 0, coverBlend = 0, gradeLevel = 0, dirty = true, batch = true}
-	pcall(function() env.getgenv().ProjectXSaladWeather = state end) -- [v6] read by the Project x conflict guard
+	pcall(function() env.getgenv().ProjectXSaladWeather = state end)  
 	local v = state.values
 	local function changed(key, value)
 		v[key] = value
@@ -51370,7 +51370,7 @@ function SaladApplication.create(environment, parent, versions)
 	visuals:Sub("Random")
 	visuals:Group({Title = "Effects", Side = "Left"})
 	visuals._curSub = "Random"
-	local stopGameEffects = function() end -- [v5] Knife Effects removed
+	local stopGameEffects = function() end  
 	context.stopKillEffects = GameEffects.Kill.install({environment = environment, section = visuals, player = players.LocalPlayer,
 		players = players, roles = roles, workspace = workspace, storage = game:GetService("ReplicatedStorage"), runService = runService,
 		tweenService = game:GetService("TweenService"), window = window, translation = translation})
@@ -58296,7 +58296,7 @@ local Library = { } do
             Gui.Fav.Hit:Connect("MouseButton1Click", function() SetMode("fav") end)
         end
         Library:Connect(Scroll:GetPropertyChangedSignal("CanvasPosition"), Render)
-        do -- animated effect icons: an entry with .anim = { cols, frames, fps, cell } plays its sprite sheet
+        do  
             local LastAnim = 0
             local function Shown(Inst)
                 local Node = Inst
@@ -59628,8 +59628,8 @@ return Library
 end)
 if not ok then warn("[Salad] UI.txt: " .. tostring(err)) end
 end
--- [Project x v4] combat.lua removed: Murder Mystery 2 combat only (replaced by the Project x Combat tab)
--- [Project x v4] aim_mm2.lua removed: Murder Mystery 2 combat only (replaced by the Project x Combat tab)
+ 
+ 
 -- [Project x v5] chibi_mm2.lua, mm2_extras.lua (knife trail, footsteps, knife warning, bhop...), media.lua (animations, emotes) removed
 do
 local ok, err = pcall(function()
@@ -63925,8 +63925,8 @@ do
 			end
 		end
 	})
-	-- [v6] Local "self chams" toggle removed: one self chams only (Visuals > Self > Self chams)
-	if false then -- [v6] old self chams / self outline off: rebuilt in projectx_lf_self.lua (Visuals > Self)
+	 
+	if false then  
 		local sc = Secs and Secs.SelfChams and getgenv().ZolarAdapt and getgenv().ZolarAdapt(Secs.SelfChams) or sv
 		local se = Secs and Secs.SelfEsp and getgenv().ZolarAdapt and getgenv().ZolarAdapt(Secs.SelfEsp) or sv
 		 
@@ -73249,8 +73249,8 @@ getgenv().ZolarModules = function(S)
 	target_tab = stand({ tab = S.Combat, home = S.Targets, inline = true })
 	misc = stand({ tab = S.Misc, home = S.Tools })
 	for _, entry in {
-		-- [v6] values / tools / alerts / fling lived in Misc > Tools (Tp tool, Fling tool, Show values, Fling murder /
-		-- sheriff, Bypass velocity, Notify). The Tools tab is removed, so they are not loaded.
+		 
+		 
 		{ "walk", load_walk },
 		{ "targets", load_targets },
 	} do
@@ -73260,7 +73260,7 @@ getgenv().ZolarModules = function(S)
 		end
 	end
 	 
-	-- [v5] "misc" / "char" (old Movement subtab) are not shown any more; only the camera items stay (Visuals > Self > Camera)
+	 
 	 
 	if S.Camera then getgenv().__PLR_FLUSH("camera", adapt(S.Camera)) end
 end
@@ -74083,8 +74083,8 @@ local function start(S)
 	main:Sub("ESP")
 	local esp
 	local gunDrops
-	-- [v6] MM2 ESP (Enable ESP / Show Murderer / Sheriff / Hero / Innocent / No Role / Box / Frame Style) removed with its
-	-- functions. It also made its own Highlight per character (SaladESP2Cham) and took the Highlight budget of the chams.
+	 
+	 
 	if false then feature("esp", function()
 		esp = mods.EspFeature.create(with({ section = main }))
 		mods.EspFeature.mainControls(esp)
@@ -74102,7 +74102,7 @@ local function start(S)
 		end
 	end) end
 	ghosting = false
-	-- [Project x v4] Murder Mystery 2 coin / role / box farm, farm webhook, gun auto, anti aim, muzzle guard, murder and trade values are not installed
+	 
 	local farm = tab("Auto Farm", "shopping-cart")
 	farm:Sub("Coin")
 	local farmContext = with({ section = farm, drops = gunDrops })
@@ -74170,7 +74170,7 @@ local function start(S)
 		mods.SaladApplication.installGeneral(with({ section = general }))
 	end)
 	ghosting = false
-	-- [v6] Trolly NPC (Misc > Tools > Lobby NPC) removed with the Tools tab
+	 
 	local combat = tab("Combat", "swords")
 	combat:Sub("Sheriff")
 	ghosting = true
@@ -74188,7 +74188,7 @@ local function start(S)
 	ghosting = false
 	aimContext.knifeSection = combat
 	aimContext.pathfinding = game:GetService("PathfindingService")
-	-- [v6] map vote (Misc > Server) removed with the Server tab
+	 
 	getgenv().ZolarSaladUnload = function()
 		dead = true
 		window.Destroyed = true
@@ -74697,8 +74697,8 @@ local function victimOf(instance)
 	end
 end
  
--- [v5] MM2 triggers (ClientServices.WeaponService.GunFired, Humanoid.Died + Tool) removed.
--- Lost Front hits call this from projectx_lf_fx.lua (bullet ray + server hit events).
+ 
+ 
 getgenv().ZolarSanityFire = function(part, damage)
 	if typeof(part) ~= "Instance" or not part:IsA("BasePart") or not part.Parent then return end
 	return fire(part, tonumber(damage) or 25)
@@ -79123,7 +79123,7 @@ local function thumbFile(id)
 end
 local ANIM_SHEET = { cols = 4, frames = 16, fps = 12, cell = 128 }
 local function animRow(row, file, fallback)
-	-- animated icon: Assets/fxanim/<thumbnail path, "/" -> "__">.jpg, a 4x4 sheet of 128 px frames
+	 
 	local name = tostring(file):gsub("^fxthumbs/", ""):gsub("/", "__"):gsub("%.%w+$", "")
 	local anim = "fxanim/" .. name .. ".jpg"
 	local have = false
@@ -79540,7 +79540,7 @@ pcall(function()
 	if not isfile(SAVE) then return end
 	local data = HttpService:JSONDecode(readfile(SAVE))
 	if type(data) ~= "table" then return end
-	-- [v5] nothing is worn automatically unless "Wear saved outfit on start" is on
+	 
 	state.autowear = data.autowear == true
 	state.savedOutfit = {}
 	for _, key in ipairs(type(data.worn) == "table" and data.worn or {}) do
@@ -79644,7 +79644,7 @@ end
  
 local templates, bundles = {}, {}
  
-local failReason = {} -- [v5] why an item could not be worn (shown in the status line)
+local failReason = {}  
 local function template(id)
 	if templates[id] then return templates[id] end
 	 
@@ -80103,7 +80103,7 @@ local function wearAccessory(character, source, id)
 	 
 	local layered = accessory:FindFirstChildWhichIsA("WrapLayer", true) ~= nil
 	if layered and not currentRigged and not character:FindFirstChildWhichIsA("WrapTarget", true) then
-		-- [v5] no layered-clothing cages on this character (R6 / custom rig): wear it as a rigid mesh instead of nothing
+		 
 		for _, d in ipairs(accessory:GetDescendants()) do
 			if d:IsA("WrapLayer") then d:Destroy() end
 		end
@@ -82628,10 +82628,10 @@ if not ok then warn("[Salad] wm.lua: " .. tostring(err)) end
 end
 do
 local ok, err = pcall(function()
--- ================================================================
--- projectx_game.lua: the Project x functions for The Lost Front (ported from ProjectX_v3, Worst 2 removed).
--- Builds into the menu when menu.lua calls getgenv().ProjectXGame({ Combat, Movement, Main }).
--- ================================================================
+ 
+ 
+ 
+ 
 local Zolar = getgenv().Zolar
 assert(Zolar, "run UI.txt first")
 getgenv().ProjectXGame = function(Host)
@@ -82645,7 +82645,7 @@ local UIS = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
 local Environment = getgenv and getgenv() or shared
 
--- ============ unload prior ============
+ 
 if Environment.LostFrontDrawingESP and type(Environment.LostFrontDrawingESP.Unload) == "function" then
     pcall(Environment.LostFrontDrawingESP.Unload)
 end
@@ -82659,9 +82659,9 @@ if Environment.LFHub and Environment.LFHub.Loaded then
     Environment.LFHub = nil
 end
 
--- [v6] no Drawing library is not fatal any more: the GUI renderer (see "ESP renderer" below) draws the ESP
+ 
 
--- ============ gui parent ============
+ 
 local function pickParent()
     local ok, res = pcall(function()
         if gethui then return gethui() end
@@ -82672,11 +82672,11 @@ local function pickParent()
 end
 local GuiParent = pickParent()
 
--- ============ menu bridge: our controls live in the Project x menu (message_mobile UI library) ============
--- The game code below was written against an Obsidian-style API (AddTab / AddLeftGroupbox / AddToggle /
--- Options / Toggles). This bridge maps that API onto the menu library of this file (getgenv().Zolar), so the
--- functions keep their logic. Every control gets the config flag "px_<key>", the menu's config system saves it.
--- Creation does NOT fire the callbacks (Obsidian behaviour the code relies on); loading a config does.
+ 
+ 
+ 
+ 
+ 
 local Library
 do
     local ZolarUI = getgenv().Zolar
@@ -82794,7 +82794,7 @@ do
             return obj
         end
 
-        -- Obsidian: box:AddLabel(text):AddColorPicker(...). Here the picker is its own row with the text as its name.
+         
         function box:AddColorPicker(idx, o)
             local obj = { Type = "ColorPicker", Value = o.Default or Color3.new(1, 1, 1) }
             local z = section:Colorpicker({ Name = o.Text or o.Title or idx, Default = obj.Value, Flag = FLAG .. idx,
@@ -82819,7 +82819,7 @@ do
             return section:Button({ Name = tostring(text or "Button"), Callback = function() if fn then fn() end end })
         end
 
-        -- wrap = true: multi-line paragraph. reserveLines keeps room for status text that grows later.
+         
         function box:AddLabel(text, wrap, reserveLines)
             text = tostring(text or "")
             local obj = {}
@@ -82868,7 +82868,7 @@ end
 local Options = Library.Options
 local Toggles = Library.Toggles
 
--- ============ overlay gui ============
+ 
 local OverlayGui = Instance.new("ScreenGui")
 OverlayGui.Name = "LostFrontOverlayGui"
 OverlayGui.IgnoreGuiInset = true
@@ -82876,10 +82876,10 @@ pcall(function() OverlayGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets en
 OverlayGui.ResetOnSpawn = false
 OverlayGui.Parent = GuiParent
 
--- [v6] chams holder. v5 kept the Highlights in a ScreenGui under gethui(). Some executors return a gethui()
+ 
 -- container that is not inside the DataModel; Highlights there are never drawn, so chams showed nowhere
 -- (and never through walls). Now: a Folder whose parent is checked to be inside the game
--- (gethui only if it IsDescendantOf(game), then CoreGui, then the Camera), re-parented / rebuilt when lost.
+ 
 local ChamsGui = Instance.new("Folder")
 ChamsGui.Name = "LostFrontChams"
 local ChamsHolderInfo = { mode = "Auto", parent = "-", force = false }
@@ -82910,7 +82910,7 @@ local function ensureChamsHolder()
     for _, c in ipairs(chamsParentList(ChamsHolderInfo.mode)) do
         local okP = pcall(function() ChamsGui.Parent = c[1] end)
         if not okP then
-            -- destroyed (parent locked): make a new folder, the Highlights are rebuilt by applyChams
+             
             ChamsGui = Instance.new("Folder")
             ChamsGui.Name = "LostFrontChams"
             okP = pcall(function() ChamsGui.Parent = c[1] end)
@@ -82925,7 +82925,7 @@ local function ensureChamsHolder()
 end
 ensureChamsHolder()
 
--- ============ controller ============
+ 
 local Controller = {
     Unloaded = false,
     TeamRegistryFound = false,
@@ -82950,8 +82950,8 @@ local Controller = {
     CameraLockTarget = nil,
     ChamsGui = ChamsGui,
     Settings = {
-        -- silent aim
-        SilentAimEnabled = false, -- manual activation
+         
+        SilentAimEnabled = false,  
         SilentAimTeamCheck = true,
         SilentAimVisibilityCheck = true,
         SilentAimPrediction = true,
@@ -82972,7 +82972,7 @@ local Controller = {
         SilentAimLockedFillColor = Color3.fromRGB(80, 255, 140),
         SilentAimFillOpacity = 0.15,
 
-        -- aim (camera lock)
+         
         CameraLockEnabled = false,
         CameraLockAutoAim = false,
         CameraLockTouchActive = Library.IsMobile or (UIS.TouchEnabled and not UIS.MouseEnabled),
@@ -82981,13 +82981,13 @@ local Controller = {
         CameraLockPrediction = true,
         CameraLockDropComp = true,
         CameraLockBulletCorrection = true,
-        CameraLockProjectileSpeed = 1500, -- only used until a real shot has been measured
-        CameraLockTargetPart = "Head", -- any body part or "Random"
-        CameraLockStance = "Auto", -- Auto | Standing | Crouching
-        CameraLockOffsetStandHip = -0.5, -- UNCALIBRATED (old ADS -0.2, hipfire extra -0.3)
-        CameraLockOffsetStandADS = -0.2, -- UNCALIBRATED
-        CameraLockOffsetCrouchHip = -0.5, -- UNCALIBRATED
-        CameraLockOffsetCrouchADS = -0.2, -- UNCALIBRATED
+        CameraLockProjectileSpeed = 1500,  
+        CameraLockTargetPart = "Head",  
+        CameraLockStance = "Auto",  
+        CameraLockOffsetStandHip = -0.5,  
+        CameraLockOffsetStandADS = -0.2,  
+        CameraLockOffsetCrouchHip = -0.5,  
+        CameraLockOffsetCrouchADS = -0.2,  
         CameraLockAutoAimPitchPx = 15,
         CameraLockMaxDistance = 500,
         CameraLockFOV = 150,
@@ -83004,8 +83004,8 @@ local Controller = {
         CameraLockLineThickness = 1.5,
         CameraLockShowLine = true,
 
-        -- player esp (PlayerMaxDistance is the single distance for ALL player esp + chams)
-        PlayerEnabled = false, -- manual activation
+         
+        PlayerEnabled = false,  
         PlayerMaxDistance = 2500,
         PlayerBoxEnabled = true, PlayerBoxMode = "2D", PlayerBoxDesign = "Classic",
         PlayerSkeletonSeparate = false, PlayerCornersSeparate = false,
@@ -83034,20 +83034,20 @@ local Controller = {
         PlayerVisibilitySize = 12, PlayerVisibilityColor = Color3.fromRGB(205, 225, 235),
         PlayerExtraSpacing = 2,
         ShowTeammates = false,
-        EnemyColor = Color3.fromRGB(0, 235, 255), -- text / tracer
-        TeammateColor = Color3.fromRGB(80, 180, 255), -- text / tracer
+        EnemyColor = Color3.fromRGB(0, 235, 255),  
+        TeammateColor = Color3.fromRGB(80, 180, 255),  
 
-        -- player health
+         
         PlayerHP = true,
         PlayerHPBar = true,
-        PlayerHPBarPosition = "Left", -- Left | Right | Bottom
-        PlayerHPBarColor = "Gradient", -- Gradient | Smooth by health
+        PlayerHPBarPosition = "Left",  
+        PlayerHPBarColor = "Gradient",  
         PlayerHPBarThickness = 4,
         PlayerHPBarLength = 1.0,
 
-        -- player chams
+         
         PlayerChams = false,
-        PlayerChamsStyle = "Fill + Outline", -- Fill + Outline | Outline only | Fill only
+        PlayerChamsStyle = "Fill + Outline",  
         PlayerChamsTeamCheck = false,
         PlayerChamsDepth = "Always on top",
         PlayerChamsLook = "Classic", PlayerBoxLook = "Classic", PlayerCornerLook = "Classic", PlayerSkeletonLook = "Classic",
@@ -83057,16 +83057,16 @@ local Controller = {
         PlayerChamsEnemyOutline = Color3.fromRGB(0, 235, 255),
         PlayerChamsTeamFill = Color3.fromRGB(80, 180, 255),
         PlayerChamsTeamOutline = Color3.fromRGB(255, 255, 255),
-        PlayerChamsVisible = true, -- other colours while the player is in direct line of sight (one Highlight)
+        PlayerChamsVisible = true,  
         PlayerChamsVisFill = Color3.fromRGB(80, 255, 170),
         PlayerChamsVisOutline = Color3.fromRGB(255, 255, 255),
-        PlayerChamsVisFillTransparency = 0.2, -- [v6] v3 default
-        ChamsHolder = "Auto", -- [v6] where the chams Highlights live (Auto / gethui / CoreGui / Camera)
-        EspRenderer = "GUI", -- [v6] GUI = frames in our ScreenGui (always visible), Drawing = executor Drawing library
+        PlayerChamsVisFillTransparency = 0.2,  
+        ChamsHolder = "Auto",  
+        EspRenderer = "GUI",  
         PlayerChamsVisOutlineTransparency = 0,
 
-        -- drone esp
-        DroneEnabled = false, -- manual activation
+         
+        DroneEnabled = false,  
         DroneBoxEnabled = true, DroneBoxMode = "2D", DroneBoxDesign = "Classic", DroneCornersSeparate = false,
         DroneCornerLength = 0.25,
         DroneBoxFriendlyColor = Color3.fromRGB(80, 180, 255),
@@ -83080,13 +83080,13 @@ local Controller = {
         DroneTeamCheck = true,
         ShowOwnDrone = false,
         DroneMaxDistance = 2500,
-        FriendlyDroneColor = Color3.fromRGB(80, 180, 255), -- text / tracer / arrows
+        FriendlyDroneColor = Color3.fromRGB(80, 180, 255),  
         EnemyDroneColor = Color3.fromRGB(255, 90, 70),
         UnknownDroneColor = Color3.fromRGB(255, 210, 70),
         RearArrowRadius = 70,
         RearArrowSize = 11,
 
-        -- drone chams
+         
         DroneChams = false,
         DroneChamsStyle = "Fill + Outline",
         DroneChamsTeamCheck = false,
@@ -83100,8 +83100,8 @@ local Controller = {
         DroneChamsUnknownFill = Color3.fromRGB(255, 210, 70),
         DroneChamsUnknownOutline = Color3.fromRGB(255, 255, 255),
 
-        -- radar
-        RadarEnabled = false, -- manual activation
+         
+        RadarEnabled = false,  
         RadarPosition = "Top Right",
         RadarSize = 160,
         RadarRange = 150,
@@ -83122,31 +83122,31 @@ local Controller = {
         RadarTeamColor = Color3.fromRGB(80, 180, 255),
         RadarDroneColor = Color3.fromRGB(255, 210, 70),
 
-        -- trigger bots
-        TriggerDevice = Library.IsMobile and "Mobile" or "PC", -- PC | Mobile (shared by both trigger bots)
+         
+        TriggerDevice = Library.IsMobile and "Mobile" or "PC",  
         TriggerFireMethod = "Auto",
-        TriggerMobileX = 0.85, -- UNCALIBRATED
-        TriggerMobileY = 0.5, -- UNCALIBRATED
+        TriggerMobileX = 0.85,  
+        TriggerMobileY = 0.5,  
         TriggerWhileMenu = false,
         TriggerBotEnabled = false,
         TriggerBotReaction = 80,
         TriggerBotInterval = 120,
         TriggerBotTargetType = "Players and Drones",
-        TriggerBotParts = { Head = true }, -- fallback only; the live value is read from the dropdown
+        TriggerBotParts = { Head = true },  
         TriggerBotTeamCheck = true,
         TriggerBotMaxDistance = 1000,
-        TriggerDetect = "Raycast", -- Raycast | Screen radius
+        TriggerDetect = "Raycast",  
         TriggerBotRadius = 14,
         TriggerBotCrosshairYOffset = 0,
         TriggerSilentEnabled = false,
         TriggerSilentReaction = 80,
         TriggerSilentInterval = 120,
 
-        -- world visual
+         
         WorldColorEnabled = false,
         WorldColor = Color3.fromRGB(255, 105, 180),
-        WorldColorMode = "Tint", -- Tint | Flat | Neon | Glass | Mirror | Hologram
-        -- ammo / weapon esp (the names are guesses until confirmed in game with the list button)
+        WorldColorMode = "Tint",  
+         
         AmmoESP = false, AmmoNames = "ammo,ammunition,magazine,munitions", AmmoWeaponNames = "", AmmoMaxDistance = 400, AmmoMaxCount = 25,
         AmmoBoxStyle = "Corners", AmmoBoxLook = "Neon", AmmoText = true, AmmoDistance = true,
         AmmoColor = Color3.fromRGB(255, 200, 60), AmmoWeaponColor = Color3.fromRGB(80, 200, 255),
@@ -83172,11 +83172,11 @@ local Controller = {
         GrassEnabled = false,
         GrassTransparency = 1,
         GrassTerrainRemove = false,
-        GrassPath = "ignore.grass", -- UNVERIFIED guess, edit in the menu
+        GrassPath = "ignore.grass",  
         DesyncEnabled = false,
         DesyncAmount = 2,
 
-        -- common
+         
         BoxThickness = 1,
         TextSize = 13,
         Opacity = 1,
@@ -83191,13 +83191,13 @@ local function addConnection(c)
     return c
 end
 
--- ============ [v6] ESP renderer: executor Drawing or GUI frames ============
--- Boxes, names, tracers, skeleton, HP bars and the silent aim FOV circle are "Drawing" objects. On some executors
+ 
+ 
 -- (mostly mobile) Drawing objects are created but never shown, so every ESP part and the FOV circle were invisible
--- while Highlight chams still showed. Every drawing is now a proxy that can be drawn two ways:
---   GUI     = Frames / TextLabels in our own ScreenGui (works wherever the Project x menu itself is visible), default
---   Drawing = the executor Drawing library (as in v3)
--- The mode can be switched live in ESP > ESP renderer; existing objects are rebuilt with their current properties.
+ 
+ 
+ 
+ 
 local Draw = { mode = "gui", all = {}, dirty = {}, explicit = {}, lastError = nil }
 do
     Draw.hasLib = Drawing ~= nil and type(Drawing.new) == "function"
@@ -83252,7 +83252,7 @@ do
             end
             b.inst = f
         else
-            return nil -- Triangle / Quad / Image are not used by Project x
+            return nil  
         end
         if not (Draw.gui and Draw.gui.Parent) then Draw.gui = newGui() end
         b.inst.Parent = Draw.gui
@@ -83422,7 +83422,7 @@ do
     function Draw.flush()
         if next(Draw.dirty) == nil then return end
         if not (Draw.gui and Draw.gui.Parent) then
-            -- our ScreenGui was removed: rebuild it and every GUI drawing
+             
             Draw.gui = newGui()
             for self in pairs(Draw.all) do
                 if rawget(self, "_g") then dropBackend(self); attach(self) end
@@ -83442,7 +83442,7 @@ do
     end
 
     Draw.mode = (S.EspRenderer == "Drawing" and Draw.hasLib) and "drawing" or "gui"
-    -- after the ESP step (2002), so every frame is drawn with the values of that frame
+     
     RunService:BindToRenderStep("ProjectXDrawFlush", 2003, function()
         local ok, err = pcall(Draw.flush)
         if not ok then Draw.lastError = tostring(err) end
@@ -83469,7 +83469,7 @@ local function randomColor()
     return Color3.fromHSV(math.random(), 0.6 + math.random() * 0.4, 0.85 + math.random() * 0.15)
 end
 
--- ============ silent aim FOV (outline + fill) ============
+ 
 local SilentFOVCircle = createDrawing("Circle", {
     Visible = false, Filled = false, Color = S.SilentAimFOVColor, NumSides = 72,
     Radius = S.SilentAimFOV, Thickness = S.SilentAimFOVThickness, Transparency = S.SilentAimFOVOpacity, ZIndex = 5
@@ -83480,7 +83480,7 @@ local SilentFillCircle = createDrawing("Circle", {
 })
 Controller.SilentFOVCircle = SilentFOVCircle
 
--- ============ aim overlay (outline + fill) ============
+ 
 local CamFOV = Instance.new("Frame", OverlayGui)
 CamFOV.Name = "CameraLockFOV"
 CamFOV.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -83513,8 +83513,8 @@ local function setCamVisual(s, locked)
     end
 end
 
--- ============ camera modules (FOV Changer / 3D Person / Hands Skin, the former "Worst 3") ============
--- Controls are built from each module's `settings` list. Worst 2 modules are removed in v4.
+ 
+ 
 local VisualModules, LookKit, stopAllVisuals, setVisualEnabled
 do
 VisualModules = {}
@@ -83596,7 +83596,7 @@ local function setEnabled(mod, on)
 end
 setVisualEnabled = setEnabled
 
--- ---------------- LookKit: five material looks (Flat / Neon / Glass / Mirror / Hologram) ----------------
+ 
 LookKit = { NAMES = { "Classic", "Flat", "Neon", "Glass", "Mirror", "Hologram" } }
 local LOOK_SPECS = {
     Flat = { mat = Enum.Material.SmoothPlastic, refl = 0 },
@@ -83608,7 +83608,7 @@ local LOOK_SPECS = {
 function LookKit.spec(look) return LOOK_SPECS[look] end
 function LookKit.newStore() return {} end
 
--- extra: additional transparency (0..1) applied on top
+ 
 function LookKit.apply(part, look, color, store, extra)
     local spec = LOOK_SPECS[look]
     local rec = store[part]
@@ -83665,7 +83665,7 @@ function LookKit.restore(store)
     end
 end
 
--- ---------------- camera layers: every camera edit is undone before the game updates the camera ----------------
+ 
 local Layers = { stack = {} }
 local Restorers = {}
 
@@ -83705,7 +83705,7 @@ RealRunService:BindToRenderStep("ProjectXRestore", 0, function()
     for _, f in ipairs(Restorers) do f() end
 end)
 
--- first-person viewmodel: parts under the camera (source 1) or the character / held tool (source 2)
+ 
 local function viewmodelParts(sourceMode, patterns, known)
     local arms, weapon = {}, {}
     local function isArm(p)
@@ -83731,7 +83731,7 @@ local function viewmodelParts(sourceMode, patterns, known)
         local cam = workspace.CurrentCamera
         if cam then
             for _, d in ipairs(cam:GetDescendants()) do
-                -- [v6] skip the self chams / aura parts of projectx_lf_self.lua (they live under the Camera too)
+                 
                 if d:IsA("BasePart") and visible(d) and not d:FindFirstAncestor("ProjectXSelfFx") then
                     if isArm(d) then arms[#arms + 1] = d else weapon[#weapon + 1] = d end
                 end
@@ -83750,7 +83750,7 @@ local function parseList(str)
     return out
 end
 
--- ---------------- 3D Person (zoom out of first person like a normal Roblox game) ----------------
+ 
 do
     local TPMod
     local bodyStore, vmStore, bodyParts = {}, {}, {}
@@ -83842,7 +83842,7 @@ do
         end
     end
 
-    -- Камера прицеливания меняется после основного шага третьего лица.
+     
     local function recordFinalView()
         local cam = workspace.CurrentCamera
         if TPMod.enabled and cam and Controller.ThirdPersonCamera == cam then
@@ -83898,7 +83898,7 @@ do
     end)
 end
 
--- ---------------- Hands Skin (first-person arms + held weapon: color and look) ----------------
+ 
 do
     local armStore, wepStore = LookKit.newStore(), LookKit.newStore()
     local HandsMod
@@ -83976,7 +83976,7 @@ do
     })
 end
 
--- ---------------- teardown ----------------
+ 
 function stopAllVisuals()
     for _, m in ipairs(modules) do
         if m.enabled then
@@ -83994,13 +83994,13 @@ function stopAllVisuals()
 end
 end
 
--- ============ drawing helpers ============
+ 
 local HP_SEGMENTS = 16
 local HP_MIN_LEN = 1
 local HP_MIN_THICK = 1
 local SKEL_MAX = 14
 
--- Smooth, darker health palette: full = green, ~70% = orange, low = deep red.
+ 
 local HP_STOPS = {
     { 0.00, Color3.fromRGB(140, 35, 35) },
     { 0.35, Color3.fromRGB(190, 65, 45) },
@@ -84021,7 +84021,7 @@ local function hpColorAt(t)
     return HP_STOPS[#HP_STOPS][2]
 end
 
--- Bones as { partA, localOffsetA, partB, localOffsetB } (offset in the part's own space).
+ 
 local V3 = Vector3.new
 local R6_BONES = {
     { "Head", V3(0, 0, 0), "Torso", V3(0, 1, 0) },
@@ -84115,7 +84115,7 @@ local function hideHPBar(v)
     for _, seg in ipairs(v.HPSeg) do seg.Visible = false end
 end
 
--- ============ looks for box / corners / skeleton (Flat, Neon, Glass, Mirror, Hologram) ============
+ 
 local function ensureLook(v)
     if v.Look then return v.Look end
     local L = {
@@ -84140,7 +84140,7 @@ local function hideLook(v)
     for _, g in ipairs(L.Scan) do g.Visible = false end
 end
 
--- a diagonal glint clipped to the box: x(y) = xa + (y2 - y) * k
+ 
 local function clippedDiag(line, x1, y1, x2, y2, xa, k, color, alpha, thick)
     local yAt1 = y2 - (x1 - xa) / k
     local yAt2 = y2 - (x2 - xa) / k
@@ -84331,8 +84331,8 @@ local function getBounds(model, camera)
     if model:IsA("BasePart") then
         projectBox(model.CFrame, model.Size)
     elseif model:FindFirstChildOfClass("Humanoid") then
-        -- Project the animated body and accessories, not the oriented bounding box of
-        -- the whole model (which can include weapons, helpers and oversized root parts).
+         
+         
         for _, child in ipairs(model:GetChildren()) do
             if child:IsA("BasePart") and child.Name ~= "HumanoidRootPart" and (child.Transparency < 1 or Controller.RigPartNames[child.Name]) then
                 if Controller.RigPartNames[child.Name] then foundRig = true end
@@ -84356,7 +84356,7 @@ local function getBounds(model, camera)
     if projected == 0 then return nil end
     local vp = camera.ViewportSize
     if maxX < 0 or maxY < 0 or minX > vp.X or minY > vp.Y then return nil end
-    -- Далёкие цели остаются читаемыми, центр проекции не сдвигается.
+     
     local w, h = maxX - minX, maxY - minY
     if w ~= w or h ~= h or w <= 0 or h <= 0 or w > vp.X * 4 or h > vp.Y * 4 then return nil end
     local factor = math.max(1, math.min(8, math.max(8 / w, 14 / h)))
@@ -84385,7 +84385,7 @@ local function getDistanceOrigin(camera)
     return a and a.Position or camera.CFrame.Position
 end
 
--- ============ team registry ============
+ 
 local TeamRegistry
 local LastTeamRegistrySearch = 0
 local function getTeamRegistry()
@@ -84427,7 +84427,7 @@ local function isTeammate(player)
     return getPlayerTeamState(player) == true
 end
 
--- ============ silent aim helpers ============
+ 
 local SilentAimRandom = Random.new()
 local LastSilentTargetUpdate = 0
 local OriginalCalculateDirection
@@ -84535,7 +84535,7 @@ end
 
 local function updateSilentAimTarget(camera)
     local s = S
-    -- Derive the centre from the camera projection, using the same viewport space as targeting.
+     
     local projected = camera:WorldToViewportPoint(camera.CFrame.Position + camera.CFrame.LookVector * 10)
     local center = Vector2.new(projected.X, projected.Y)
     local show = s.SilentAimEnabled and s.SilentAimShowFOV
@@ -84597,7 +84597,7 @@ local function updateSilentAimTarget(camera)
     refreshSilentCircleColors(s)
 end
 
--- lead (movement) + optional drop compensation; accel = nil skips the drop part
+ 
 local function leadPoint(part, velocityPart, origin, speed, accel)
     local base = part.Position
     local ps = type(speed) == "number" and math.abs(speed) or 0
@@ -84646,7 +84646,7 @@ local function getSilentTargetLabel()
     return ""
 end
 
--- ============ aim helpers (body parts, random part, stance, bullet correction) ============
+ 
 local PART_FALLBACK = {
     Torso = { "UpperTorso" }, UpperTorso = { "Torso" }, LowerTorso = { "Torso", "UpperTorso" },
     ["Left Arm"] = { "LeftUpperArm" }, ["Right Arm"] = { "RightUpperArm" },
@@ -84664,7 +84664,7 @@ local BODY_PARTS = {
 }
 local AIM_PART_VALUES = { "Random" }
 for _, n in ipairs(BODY_PARTS) do AIM_PART_VALUES[#AIM_PART_VALUES + 1] = n end
-local AIM_RANDOM_POOL = {} -- everything except HumanoidRootPart (it sits inside the torso)
+local AIM_RANDOM_POOL = {}  
 for _, n in ipairs(BODY_PARTS) do
     if n ~= "HumanoidRootPart" then AIM_RANDOM_POOL[#AIM_RANDOM_POOL + 1] = n end
 end
@@ -84699,7 +84699,7 @@ local function rollAimPart(player, cam)
     return cands[SilentAimRandom:NextInteger(1, #cands)]
 end
 
--- "Random" keeps one part while the same player stays locked; a new lock rolls a new part
+ 
 local function resolveAimPart(player, cam)
     local ch = characterOf(player)
     if not ch then return nil end
@@ -84723,8 +84723,8 @@ local StanceRay = RaycastParams.new()
 StanceRay.FilterType = Enum.RaycastFilterType.Exclude
 StanceRay.IgnoreWater = true
 
--- Auto: eye height above the floor, compared with the highest value seen while standing on the ground.
--- UNCALIBRATED threshold: a drop of ~0.6 studs counts as crouching (0.35 to stand up again).
+ 
+ 
 local function isCrouching(cam)
     local st = S.CameraLockStance
     if st == "Crouching" then return true end
@@ -84739,7 +84739,7 @@ local function isCrouching(cam)
     local now = os.clock()
     if now - (Aim.stanceAt or 0) < 0.08 then return Aim.crouched end
     Aim.stanceAt = now
-    if hum.FloorMaterial == Enum.Material.Air or hum.Sit then return Aim.crouched end -- keep the last state in the air
+    if hum.FloorMaterial == Enum.Material.Air or hum.Sit then return Aim.crouched end  
     local pos = cam.CFrame.Position
     local ignore = Workspace:FindFirstChild("ignore")
     StanceRay.FilterDescendantsInstances = ignore and { cam, ch, ignore } or { cam, ch }
@@ -84759,7 +84759,7 @@ local function aimVerticalOffset(cam, isADS)
     return isADS and S.CameraLockOffsetStandADS or S.CameraLockOffsetStandHip
 end
 
--- used by the projectile hook: replaces the (recoil/spread affected) direction with the exact part
+ 
 local function getAimBulletPoint(origin, speed, accel)
     local t, part = Aim.lockedTarget, Aim.lockedPart
     if not t or not part or not part.Parent then return nil end
@@ -84772,7 +84772,7 @@ end
 
 local function installSilentAimHook()
     if Controller.FastCastHookInstalled then return true end
-    -- [v6] filtergc first (v3), getgc as a fallback for executors without filtergc (same module keys)
+     
     local ok, proj = false, nil
     if type(filtergc) == "function" then
         ok, proj = pcall(filtergc, "table", { Keys = { "object", "raycast", "calculateDirection", "makeSpread", "init", "providers", "new" } }, true)
@@ -84833,7 +84833,7 @@ local function installSilentAimHook()
                 local rawSpd
                 if typeof(result.castDirection) == "Vector3" then rawSpd = result.castDirection.Magnitude end
                 if type(rawSpd) == "number" and rawSpd > 0 then
-                    Controller.LastProjectileSpeed = rawSpd -- real projectile speed of the equipped weapon
+                    Controller.LastProjectileSpeed = rawSpd  
                 end
                 local spd = (type(rawSpd) == "number" and rawSpd > 0) and rawSpd or 1000
                 local accel = Vector3.new(0, -Workspace.Gravity / 8, 0)
@@ -84915,7 +84915,7 @@ local function installSilentAimHook()
                         end
                     end
                 end
-                -- [v5] publish our shot for the Lost Front tracer / hit detection (projectx_lf_fx.lua)
+                 
                 local shotBus = rawget(Environment, "ProjectXShotBus")
                 if type(shotBus) == "table" and type(shotBus.fire) == "function" then
                     local dir = result.direction
@@ -84942,7 +84942,7 @@ local function installSilentAimHook()
     return true
 end
 
--- ============ aim: target picking ============
+ 
 local LastCamScan = 0
 local function isCamLockPlayerEligible(player, part, camera)
     if not player or player == LocalPlayer or not part then return false end
@@ -84959,7 +84959,7 @@ end
 local function pickCamLockTarget(camera, aimCenter)
     local best, bestD = nil, S.CameraLockFOV
     local sel = S.CameraLockTargetPart
-    if sel == "Random" then sel = "Head" end -- candidate test uses the head, the aimed part is rolled per lock
+    if sel == "Random" then sel = "Head" end  
     for _, p in ipairs(Players:GetPlayers()) do
         local ch = characterOf(p)
         if p ~= LocalPlayer and ch then
@@ -84976,7 +84976,7 @@ local function pickCamLockTarget(camera, aimCenter)
     return best
 end
 
--- ============ render ============
+ 
 local function renderRearArrow(v, anchor, color, camera)
     if not v.ArrowTop then return end
     local s = S
@@ -85084,7 +85084,7 @@ local function renderSkeleton(v, model, camera, color, thickness, transparency, 
     end
 end
 
--- HP bar: always at least HP_MIN_LEN long and always a real gradient, however far the target is
+ 
 local function renderHPBar(v, pos, size, frac, s)
     local position = s.PlayerHPBarPosition
     local vertical = position ~= "Bottom"
@@ -85093,7 +85093,7 @@ local function renderHPBar(v, pos, size, frac, s)
     local len = math.max(HP_MIN_LEN, boxLen * s.PlayerHPBarLength)
     local thick = math.max(HP_MIN_THICK, math.min(s.PlayerHPBarThickness, across * 0.15))
     local gap = math.max(1, math.min(3, across * 0.08))
-    local offs = (boxLen - len) * 0.5 -- negative when the bar is longer than a tiny box: stays centered
+    local offs = (boxLen - len) * 0.5  
 
     local bx, by, bw, bh
     if position == "Left" then
@@ -85221,7 +85221,7 @@ local function renderBox3D(v, model, camera, enabled, color, thickness, alpha, s
     end
 end
 
--- Формы заданы нормированными отрезками и создаются только при выборе.
+ 
 local BOX_DESIGN_LINES = {
     Double = {{0,0,1,0},{1,0,1,1},{1,1,0,1},{0,1,0,0},{.05,.03,.95,.03},{.95,.03,.95,.97},{.95,.97,.05,.97},{.05,.97,.05,.03}},
     Brackets = {{0,0,0,1},{0,0,.24,0},{0,1,.24,1},{1,0,1,1},{.76,0,1,0},{.76,1,1,1}},
@@ -85332,7 +85332,7 @@ local function renderVisual(v, model, label, color, boxColor, boxStyle, cornerFr
     return true
 end
 
--- ============ chams ============
+ 
 local function depthMode(name)
     return name == "Occluded" and Enum.HighlightDepthMode.Occluded or Enum.HighlightDepthMode.AlwaysOnTop
 end
@@ -85370,9 +85370,9 @@ local function applyChams(store, key, adornee, enabled, name, depth, fillColor, 
     hl.Enabled = true
 end
 
--- [v6] one Highlight budget for all of Project x. Roblox draws only about 31 Highlights at once; beyond that
+ 
 -- random ones stop rendering (that looked like "chams do not work"). Players get what drones, ammo and the other
--- Project x modules (self outline, viewmodel chams) leave free. Other modules register a counter in .external.
+ 
 local HLBudget = rawget(Environment, "ProjectXHighlightBudget")
 if type(HLBudget) ~= "table" then HLBudget = {} end
 HLBudget.limit = 30
@@ -85398,7 +85398,7 @@ local function playerHighlightBudget()
     return math.clamp(HLBudget.limit - used, 0, 24)
 end
 
--- line of sight to the head / torso, cached per player for 0.12 s
+ 
 local ChamsSightRay = RaycastParams.new()
 ChamsSightRay.FilterType = Enum.RaycastFilterType.Exclude
 ChamsSightRay.IgnoreWater = true
@@ -85426,7 +85426,7 @@ local function chamsInView(p, ch, camera)
     return vis
 end
 
--- Отдельные элементы создаются только при первом включении и переиспользуются.
+ 
 local function renderPlayerExtras(v, player, character, anchor, hum, camera, color, s)
     local any = s.PlayerHeadDot or s.PlayerHeadRing or s.PlayerViewDirection or s.PlayerVelocityVector
         or s.PlayerToolLabel or s.PlayerSpeedLabel or s.PlayerHealthPercent or s.PlayerStateLabel
@@ -85502,7 +85502,7 @@ local function renderPlayerExtras(v, player, character, anchor, hum, camera, col
             line.Color, line.Thickness, line.Transparency, line.Visible = s.PlayerVelocityColor, s.PlayerVelocityThickness, s.Opacity * .8, true
         elseif items.Velocity then items.Velocity.Visible = false end
     elseif items.Velocity then items.Velocity.Visible = false end
-    -- Метки размещаются друг под другом и имеют собственные цвет и размер.
+     
     local y = v.Box.Position.Y + v.Box.Size.Y + 4
     local function label(key, value, fontSize, fontColor)
         if value == nil or value == false then
@@ -85534,7 +85534,7 @@ local function renderPlayerExtras(v, player, character, anchor, hum, camera, col
     label("VisibilityLabel", visibility, s.PlayerVisibilitySize, s.PlayerVisibilityColor)
 end
 
--- ============ player esp ============
+ 
 local function getPlayerVisual(player)
     local v = Controller.PlayerEntries[player]
     if not v then v = createVisual(false, true); v.isPlayer = true; Controller.PlayerEntries[player] = v end
@@ -85588,7 +85588,7 @@ local function updatePlayers(camera, origin)
     end
     playerVisualsActive = true
     local present = {}
-    -- Roblox renders a limited number of Highlights (about 31): nearest players first, base layer before the visible-part layer
+     
     local allowBase = {}
     if s.PlayerChams then
         local ranked = {}
@@ -85606,7 +85606,7 @@ local function updatePlayers(camera, origin)
         end
         table.sort(ranked, function(x, y) return x.d < y.d end)
         ensureChamsHolder()
-        local budget = playerHighlightBudget() -- [v6] shared budget, see HLBudget
+        local budget = playerHighlightBudget()  
         for _, e in ipairs(ranked) do
             if budget < 1 then break end
             allowBase[e.p] = true
@@ -85623,13 +85623,13 @@ local function updatePlayers(camera, origin)
             local alive = ch ~= nil and a ~= nil and ch:IsDescendantOf(Workspace) and not (hum and hum.Health <= 0)
             local teammate = isTeammate(p)
             local d = alive and (a.Position - origin).Magnitude or math.huge
-            local inRange = d <= s.PlayerMaxDistance -- the one distance for all player esp
+            local inRange = d <= s.PlayerMaxDistance  
             local chamsOn = s.PlayerChams and alive and inRange and allowBase[p] == true
 
-            -- chams (v4 fix): ONE Highlight per character. v3 put a second, Occluded Highlight on the same model;
-            -- Roblox draws only one Highlight per adornee, so the Occluded one won and nothing showed through walls.
-            -- Now the single Highlight keeps the chosen depth (Always on top by default) and only its colours switch
-            -- to the "visible" colours while the player is in direct line of sight.
+             
+             
+             
+             
             local inView = chamsOn and s.PlayerChamsVisible and chamsInView(p, ch, camera)
             local pf, po
             if inView then
@@ -85644,7 +85644,7 @@ local function updatePlayers(camera, origin)
                 inView and s.PlayerChamsVisOutline or (teammate and s.PlayerChamsTeamOutline or s.PlayerChamsEnemyOutline),
                 pf, po)
             destroyChams(Controller.PlayerChamsVis, p)
-            playerLook(p, ch, s.PlayerChams and alive and inRange and not (s.PlayerChamsTeamCheck and teammate), s.PlayerChamsLook, -- [v6] only with chams on
+            playerLook(p, ch, s.PlayerChams and alive and inRange and not (s.PlayerChamsTeamCheck and teammate), s.PlayerChamsLook,  
                 teammate and s.PlayerChamsTeamFill or s.PlayerChamsEnemyFill)
 
             if not (s.PlayerEnabled and alive and inRange and not (teammate and not s.ShowTeammates)) then
@@ -85696,7 +85696,7 @@ local function updatePlayers(camera, origin)
     end
 end
 
--- ============ drone esp ============
+ 
 local function looksLikeDrone(model)
     if not model or not model:IsA("Model") then return false end
     local o = model:GetAttribute("player")
@@ -85802,7 +85802,7 @@ local function updateDrones(camera, origin)
     end
 end
 
--- [v5] retry: the projectile module may not exist yet (injected in the menu / before deploy)
+ 
 if not installSilentAimHook() then
     task.spawn(function()
         for _ = 1, 180 do
@@ -85814,9 +85814,9 @@ if not installSilentAimHook() then
     end)
 end
 
--- ============ ammo / weapon esp ============
--- Items are found by name (the names are settings: object names are game data that has to be confirmed in game,
--- use "List item names near me" next to an item to read them).
+ 
+ 
+ 
 local updateAmmo, ammoReset, ammoShutdown, ammoDebugList
 do
 local Ammo = {
@@ -85860,8 +85860,8 @@ local function matchKind(name, inst)
     return nil
 end
 
--- names of every Tool the game ships (ReplicatedStorage, StarterPack) and the ones you carry: items with these
--- names lying in the world are weapons
+ 
+ 
 local function collectKnownWeapons()
     local names, n = {}, 0
     local function add(inst)
@@ -85923,7 +85923,7 @@ local function consider(inst)
     if insideCharacterOrCamera(inst) then return end
     local a = inst.Parent
     while a and a ~= Workspace do
-        if Ammo.found[a] then return end -- nested part of an item that is already tracked
+        if Ammo.found[a] then return end  
         a = a.Parent
     end
     Ammo.found[inst] = kind
@@ -85965,7 +85965,7 @@ function ammoShutdown()
     Ammo.found, Ammo.count, Ammo.visible, Ammo.scan = {}, 0, {}, nil
 end
 
--- changing the name lists restarts the discovery on the next frame
+ 
 function ammoReset()
     if Ammo.active then ammoShutdown() end
 end
@@ -85999,7 +85999,7 @@ local function updateAmmoInner(camera, origin)
     if not Ammo.active then ammoStart() end
     local now = os.clock()
 
-    -- everything that already exists is scanned in small slices
+     
     local scan = Ammo.scan
     if scan then
         local n = 0
@@ -86013,7 +86013,7 @@ local function updateAmmoInner(camera, origin)
         if Ammo.scanIdx > #scan then Ammo.scan = nil end
     end
 
-    -- nearest items inside the distance, refreshed four times a second
+     
     if now - Ammo.pickAt > 0.25 then
         Ammo.pickAt = now
         local list = {}
@@ -86120,7 +86120,7 @@ function ammoDebugList()
 end
 end
 
--- ============ radar ============
+ 
 local RadarRoot, updateRadar
 do
 local RADAR_MAX_PLAYERS = 40
@@ -86400,7 +86400,7 @@ function updateRadar(camera)
 end
 end
 
--- ============ trigger bots ============
+ 
 local TRIGGER_PARTS, normalizeSet, Fire, FIRE_METHODS, releaseFire, fireOnce, TB, triggerStep, triggerDebugText, findButtonAt
 do
 TRIGGER_PARTS = { "All" }
@@ -86422,7 +86422,7 @@ function normalizeSet(v)
     return set
 end
 
--- the live value comes straight from the dropdown, so a callback that fired with an empty
+ 
 -- selection at creation can never leave the bot with a stale set
 local function getTriggerParts()
     local o = Options.TriggerBotParts
@@ -86794,7 +86794,7 @@ function findButtonAt(x, y)
 end
 end
 
--- ============ world visual ============
+ 
 local restoreTransparency, World, WorldColor, applyTerrainColor
 local restoreTerrainColor, setWorldColor, worldColorChanged, stepWorldColor, applyTrees, resolveGrassRoots, applyGrass
 local setTerrainDecoration, Desync, desyncLoop, restoreWorld
@@ -87017,7 +87017,7 @@ function stepWorldColor()
     end
 end
 
--- trees: workspace.ignore.trees (path taken from the nuvr script)
+ 
 function applyTrees()
     local ignore = Workspace:FindFirstChild("ignore")
     local folder = ignore and ignore:FindFirstChild("trees")
@@ -87079,8 +87079,8 @@ function setTerrainDecoration(remove)
     end
 end
 
--- desync: ported from the deobfuscated script (random CFrame jitter on HumanoidRootPart),
--- the jitter is undone relatively instead of snapping back to the old CFrame
+ 
+ 
 Desync = { running = false }
 
 function desyncLoop()
@@ -87115,8 +87115,8 @@ function restoreWorld()
 end
 end
 
--- ============ doors / buildings / textures transparency (client side, fully restorable) ============
--- Object names are game data: the name lists are settings (guesses until confirmed in game).
+ 
+ 
 local stepWorldTrans, setWorldTrans, refreshWorldTrans, stopWorldTrans, rescanWorldTrans
 do
 local function parseList(str)
@@ -87136,7 +87136,7 @@ local function nameHas(name, list)
     return false
 end
 
--- the instance itself or one of its first `depth` ancestors carries a matching name
+ 
 local function chainMatches(inst, list, depth)
     local cur = inst
     for _ = 0, depth do
@@ -87273,7 +87273,7 @@ function refreshWorldTrans(key)
     c.repaint, c.ri = list, 1
 end
 
--- name lists changed: restore everything and scan again
+ 
 function rescanWorldTrans(key)
     local c = cats[key]
     if not c or not c.active then return end
@@ -87317,21 +87317,21 @@ end
 end
 
 
--- ============ movement (jump boost / speed / double jump / spin) ============
--- v4 fixes:
---  * Jump boost: applied when the Humanoid enters the Jumping state (StateChanged) and written for 3 physics
---    frames, because the Humanoid writes its own jump speed during the first step. The old code waited for
---    FloorMaterial to turn Air, which happens late, so the boost was mostly lost. The slider is a real
---    take-off speed in studs/s (a normal Roblox jump is ~50), the label shows the resulting height.
---  * Extra jump: holding the jump key fires JumpRequest every frame, the old code burned every extra jump
---    right at take-off. Now only a fresh press (a pause since the previous request) counts, the counter
---    resets on landing, and the Humanoid is put into the Jumping state so the jump animation plays.
---  * Spin: Humanoid.AutoRotate kept turning the character back to the camera (first person), so the spin
---    was cancelled every frame. AutoRotate is off while spinning (restored afterwards), the yaw is
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 --    absolute (no tilt build-up) and one frame never turns more than 170 degrees, so a high rev/s value can
---    no longer alias into a standstill or a back-and-forth flip.
+ 
 -- Humanoid.WalkSpeed / JumpPower are never written. Whether the server accepts the speeds cannot be verified
--- here: keep values moderate and test.
+ 
 local moveShutdown, moveStatus
 do
 local Move = {
@@ -87431,7 +87431,7 @@ local function step(dt)
         Move.groundTime = 0
     end
 
-    -- jump boost / extra jump: take-off speed written for a few physics frames
+     
     if Move.boostFrames > 0 then
         Move.boostFrames = Move.boostFrames - 1
         if v.Y < Move.boostPower then
@@ -87440,10 +87440,10 @@ local function step(dt)
         end
     end
 
-    -- speed: extra horizontal speed along the walking direction, ramped (no teleport, no property writes)
+     
     local want = 0
     if S.MoveSpeedEnabled and h.MoveDirection.Magnitude > 0.1 then want = S.MoveSpeedBoost end
-    local rate = 45 * dt -- studs/s gained per frame
+    local rate = 45 * dt  
     if Move.speedCur < want then Move.speedCur = math.min(want, Move.speedCur + rate)
     else Move.speedCur = math.max(want, Move.speedCur - rate * 1.5) end
     if Move.speedCur > 0.05 then
@@ -87456,7 +87456,7 @@ local function step(dt)
     end
     Move.lastSpeed = Vector3.new(v.X, 0, v.Z).Magnitude
 
-    -- spin
+     
     if S.MoveSpin then
         if Move.rotHum ~= h then
             restoreAutoRotate()
@@ -87501,7 +87501,7 @@ Move.conns[#Move.conns + 1] = UIS.JumpRequest:Connect(function()
     local state = h:GetState()
     local airborne = h.FloorMaterial == AIR or state == HST.Freefall or state == HST.Jumping
     if not airborne then return end
-    -- a held key repeats JumpRequest every frame: only a new press (a pause of >= 0.1 s) is an extra jump
+     
     if gap < 0.1 then return end
     if Move.jumps >= S.MoveExtraJumps then return end
     Move.jumps = Move.jumps + 1
@@ -87528,7 +87528,7 @@ function moveStatus()
 end
 end
 
--- ============ cleanup ============
+ 
 local function cleanup()
     if Controller.Unloaded then return end
     Controller.Unloaded = true
@@ -87539,7 +87539,7 @@ local function cleanup()
     SilentFillCircle.Visible = false
     pcall(function() RunService:UnbindFromRenderStep("LostFrontCameraLock") end)
     pcall(function() RunService:UnbindFromRenderStep("ProjectXEsp") end)
-    pcall(Draw.shutdown) -- [v6] GUI renderer
+    pcall(Draw.shutdown)  
     pcall(ammoShutdown)
     pcall(stopAllVisuals)
     pcall(stopWorldTrans)
@@ -87578,7 +87578,7 @@ Controller.Unload = function()
     if Library and not Library.Unloaded then Library:Unload() else cleanup() end
 end
 
--- ============ UI helpers (every setting key is also its Options index) ============
+ 
 Library.ForceCheckbox = false
 Library.ShowToggleFrameInKeybinds = true
 
@@ -87620,7 +87620,7 @@ local function UI_Dropdown(box, key, text, values, extra)
     end })
 end
 
--- color picker + its own Random button
+ 
 local function UI_Color(box, key, text, extra)
     UIReg[key] = { kind = "color" }
     box:AddColorPicker(key, { Default = S[key], Text = text, Callback = function(v)
@@ -87635,7 +87635,7 @@ local function notify(text)
 end
 
 
--- ============ UI (inside the Project x menu: Combat / Movement / Project x tabs) ============
+ 
 local Tabs, FireCapture, TBDebugLabel
 do
 Tabs = {
@@ -87649,7 +87649,7 @@ Tabs = {
     Move = Library.SubTab(Host.Movement, "Movement", "footprints"),
 }
 
--- silent aim
+ 
 local SMain = Tabs.Silent:AddLeftGroupbox("Silent Aim", "crosshair")
 local STgt = Tabs.Silent:AddRightGroupbox("Targeting", "scan-search")
 local SVis = Tabs.Silent:AddLeftGroupbox("FOV circle", "circle-dot")
@@ -87669,7 +87669,7 @@ pcall(function() Options.SilentAimPenMaterials:SetValue({ Glass = true, ForceFie
 UI_Toggle(SMain, "SilentAimPrediction", "Movement & drop prediction")
 UI_Slider(SMain, "SilentAimHitChance", "Hit chance", 0, 100, { suffix = "%" })
 do
-    -- [v6] silent aim status: is the weapon hook in, does the game call it, was a shot redirected
+     
     local lab = SMain:AddLabel("Silent aim: waiting...", true, 3)
     task.spawn(function()
         while not Controller.Unloaded do
@@ -87707,7 +87707,7 @@ UI_Slider(SVis, "SilentAimFillOpacity", "Fill opacity", 1, 100, { scale = 100, s
 
 end
 do
--- aim
+ 
 local AMain = Tabs.Aim:AddLeftGroupbox("Aim", "target")
 local AStance = Tabs.Aim:AddLeftGroupbox("Stance & calibration", "ruler")
 local ATgt = Tabs.Aim:AddRightGroupbox("Targeting", "scan-search")
@@ -87754,7 +87754,7 @@ UI_Slider(AVis, "CameraLockFillOpacity", "Fill opacity", 1, 100, { scale = 100, 
 
 end
 do
--- trigger bots
+ 
 local TBMain = Tabs.Trigger:AddLeftGroupbox("Trigger Bot (body)", "mouse-pointer-click")
 local TBSilent = Tabs.Trigger:AddLeftGroupbox("Trigger Bot Silent", "crosshair")
 local TBDevice = Tabs.Trigger:AddRightGroupbox("Device & fire method", "smartphone")
@@ -87799,13 +87799,13 @@ TBDebugLabel = TBDebug:AddLabel("...", true, 7)
 
 end
 do
--- esp
+ 
 local PLAYER_BOX_STYLES = { "2D", "3D" }
 local DRONE_BOX_STYLES = { "2D", "3D" }
 local DEPTH_MODES = { "Always on top", "Occluded" }
 local CHAMS_STYLES = { "Fill + Outline", "Outline only", "Fill only" }
 
--- [v6] ESP renderer: GUI frames or the executor Drawing library + live status
+ 
 do
     local RBox = Tabs.ESP:AddLeftGroupbox("ESP renderer", "monitor")
     RBox:AddLabel("If boxes, names, tracers or the FOV circle are invisible, keep GUI. Drawing = executor library (v3 way).", true)
@@ -87949,7 +87949,7 @@ UI_Color(espGroups.PChGroup, "PlayerChamsVisFill", "In-view fill")
 UI_Color(espGroups.PChGroup, "PlayerChamsVisOutline", "In-view outline")
 UI_Slider(espGroups.PChGroup, "PlayerChamsVisFillTransparency", "In-view fill transparency", 0, 100, { scale = 100, suffix = "%" })
 UI_Slider(espGroups.PChGroup, "PlayerChamsVisOutlineTransparency", "In-view outline transparency", 0, 100, { scale = 100, suffix = "%" })
--- [v6] where the Highlights live + a live check (if chams stay invisible, switch the holder)
+ 
 UI_Dropdown(espGroups.PChGroup, "ChamsHolder", "Chams holder (switch if chams are invisible)", { "Auto", "gethui", "CoreGui", "Camera" }, function(v)
     ChamsHolderInfo.mode = v
     ChamsHolderInfo.force = true
@@ -88047,7 +88047,7 @@ UI_Slider(espGroups.VGroup, "RearArrowSize", "Rear arrow size", 6, 24, { suffix 
 
 end
 do
--- world visual
+ 
 local AGroup = Tabs.ESP:AddLeftGroupbox("Ammo / weapon ESP", "package")
 local AChGroup = Tabs.ESP:AddLeftGroupbox("Ammo chams", "ghost")
 UI_Toggle(AGroup, "AmmoESP", "Ammo / weapon ESP")
@@ -88118,10 +88118,10 @@ WGrass:AddButton({ Text = "Rescan grass", Func = function()
 end })
 end
 
--- ============ menu settings ============
+ 
 local setSettingUI
 do
--- values are in Settings units (opacity 0..1, lengths as fractions, ...)
+ 
 function setSettingUI(key, val)
     local reg = UIReg[key]
     if not reg then S[key] = val; return end
@@ -88136,7 +88136,7 @@ end
 
 end
 do
--- doors / buildings / textures (World Visual tab)
+ 
 do
 local WDoors = Tabs.World:AddRightGroupbox("Doors", "door-open")
 UI_Toggle(WDoors, "DoorsEnabled", "Doors transparency / removal", function(v) setWorldTrans("doors", v) end)
@@ -88193,7 +88193,7 @@ UI_Slider(WTex, "TexturesTransparency", "Transparency (100% = gone)", 0, 100, { 
 WTex:AddInput("GroundNames", { Default = S.GroundNames, Text = "Ground names (kept)", Finished = true, Callback = function(v) S.GroundNames = v; rescanWorldTrans("textures") end })
 end
 
--- movement tab
+ 
 do
 local MJ = Tabs.Move:AddLeftGroupbox("Jump", "arrow-up")
 UI_Toggle(MJ, "MoveJumpEnabled", "Jump boost")
@@ -88241,8 +88241,8 @@ UI_Toggle(MS, "MoveAcProbe", "AC probe: print remote calls to the console", func
                     local a = { ... }
                     local t = {}
                     for i = 1, math.min(#a, 3) do t[i] = typeof(a[i]) .. ":" .. tostring(a[i]):sub(1, 24) end
-                    -- [v5] game.GetFullName(self) is a plain call: self:GetFullName() was a nested namecall that
-                    -- replaced the method, so the real FireServer was turned into GetFullName while the probe was on
+                     
+                     
                     local okN, full = pcall(game.GetFullName, self)
                     warn("[Project x][probe] " .. (okN and full or "?") .. ":" .. m .. "(" .. table.concat(t, ", ") .. ")")
                     if type(setnamecallmethod) == "function" then pcall(setnamecallmethod, m) end
@@ -88264,7 +88264,7 @@ addConnection(RunService.Heartbeat:Connect(function()
 end))
 end
 
--- worst 2 / worst 3: the controls are generated from each module's settings list
+ 
 do
 local byName = {}
 for _, m in ipairs(VisualModules) do byName[m.name] = m end
@@ -88364,11 +88364,11 @@ end
 
 buildTab(Tabs.Worst3, WORST3, "camera")
 
--- ============ [v6] conflict guard ============
--- Some functions exist twice in this file (a v3 visual module and a menu / Salad twin). Both on at once fight over
--- the same thing (two watermarks, two cursors, two skies, two lighting setups...). Each group has two sides; when
--- both sides are on, the side switched on last stays and the other side is turned off through its own toggle,
--- so the menu always shows the real state. Inside one side things may stay on together (as in v3).
+ 
+ 
+ 
+ 
+ 
 do
     (function()
     local Z = getgenv().Zolar
@@ -88512,7 +88512,7 @@ do
 end
 end
 
--- ============ presets (10): visuals in every tab, Aim tab = normal Aim on, Silent Aim off ============
+ 
 do
 local function C(r, g, b) return Color3.fromRGB(r, g, b) end
 
@@ -88536,7 +88536,7 @@ end
 
 local function theme(main, accent, soft, look, shader, world, worldMode)
     local L = {
-        -- esp (players)
+         
         { "PlayerEnabled", true }, { "PlayerBoxEnabled", false }, { "PlayerBoxMode", "2D" },
         { "PlayerCornersSeparate", true }, { "PlayerSkeletonSeparate", true }, { "PlayerNames", true }, { "PlayerDistance", true },
         { "PlayerHP", true }, { "PlayerHPBar", true }, { "PlayerTracers", true },
@@ -88544,20 +88544,20 @@ local function theme(main, accent, soft, look, shader, world, worldMode)
         { "PlayerBoxLook", look }, { "PlayerCornerLook", look }, { "PlayerSkeletonLook", look },
         { "PlayerBoxFill", true }, { "PlayerBoxFillColor", main }, { "PlayerBoxFillTransparency", 0.85 },
         { "PlayerCornerFill", true }, { "PlayerCornerFillColor", main }, { "PlayerCornerFillTransparency", 0.85 },
-        -- chams
+         
         { "PlayerChams", true }, { "PlayerChamsStyle", "Fill + Outline" }, { "PlayerChamsTeamCheck", false },
         { "PlayerChamsFillTransparency", 0.65 }, { "PlayerChamsOutlineTransparency", 0.1 },
         { "PlayerChamsEnemyFill", main }, { "PlayerChamsEnemyOutline", accent }, { "PlayerChamsLook", look },
         { "PlayerChamsVisible", true }, { "PlayerChamsVisFill", soft }, { "PlayerChamsVisOutline", C(255, 255, 255) },
-        -- drones, radar, ammo
+         
         { "DroneEnabled", true }, { "DroneBoxEnemyColor", main }, { "EnemyDroneColor", accent },
         { "DroneChams", true }, { "DroneChamsEnemyFill", main }, { "DroneChamsEnemyOutline", accent },
         { "RadarEnabled", true }, { "RadarBorderColor", main }, { "RadarEnemyColor", main }, { "RadarSelfColor", accent },
         { "AmmoESP", true }, { "AmmoColor", soft }, { "AmmoBoxLook", look }, { "AmmoChams", true }, { "AmmoChamsFill", soft },
-        -- circles
+         
         { "SilentAimFOVColor", accent }, { "CameraLockFOVColor", accent }, { "CameraLockLockedColor", main },
-        -- Aim tab rule: Silent Aim off, normal Aim on
-        -- camera tab (FOV changer / hands skin)
+         
+         
         { "VM_HandsSkin", true }, { "VM_HandsSkin_Armscolor", main }, { "VM_HandsSkin_Weaponcolor", accent },
         { "VM_HandsSkin_Armslook", look }, { "VM_HandsSkin_Weaponlook", look },
     }
@@ -88594,7 +88594,7 @@ end
 local info = Tabs.Presets:AddRightGroupbox("Reset", "rotate-ccw")
 info:AddButton({ Text = "Turn world color off", Func = function() setAny("WorldColorEnabled", false) end })
 do
-    -- [v6] conflict guard status
+     
     local guard = Tabs.Presets:AddRightGroupbox("Conflict guard", "shield")
     guard:AddLabel("When a function and its twin are both switched on, the one switched on last stays and the other is turned off.", true)
     local glab = guard:AddLabel("-", true, 6)
@@ -88614,11 +88614,11 @@ end
 
 
 
--- settings: menu key, themes, configs and unload are in the Settings tab of the menu
+ 
 Library:OnUnload(cleanup)
 end
 
--- ============ connections ============
+ 
 addConnection(Players.PlayerRemoving:Connect(removePlayer))
 addConnection(Workspace.DescendantRemoving:Connect(function(instance)
     if Controller.DroneEntries[instance] then removeDrone(instance) end
@@ -88631,7 +88631,7 @@ addConnection(Workspace.DescendantAdded:Connect(function(d)
     end
 end))
 
--- capture the fire button: remember its GUI object (GUI button method) and its screen position (touch method)
+ 
 addConnection(UIS.InputBegan:Connect(function(input)
     if not FireCapture.active then return end
     local t = input.UserInputType
@@ -88651,9 +88651,9 @@ addConnection(UIS.InputBegan:Connect(function(input)
         Fire.guiButton and Fire.guiButton:GetFullName() or "none found under the tap"))
 end))
 
--- bound after the aim (2000) and the aspect ratio (2001) steps so ESP, radar and targets use the stretched camera
--- [v6] each part runs on its own: before, one error (for example in the players part) stopped the drones, radar,
--- ammo and the FOV circle for every frame. Errors are printed once and shown in ESP > ESP renderer.
+ 
+ 
+ 
 local EspErrors = {}
 Controller.EspErrors = EspErrors
 local function espStage(name, fn, ...)
@@ -88681,7 +88681,7 @@ local LastDebugUpdate = 0
 addConnection(RunService.Heartbeat:Connect(function()
     if Controller.Unloaded then return end
 
-    -- trigger bots: errors are shown in the Live status box instead of being swallowed
+     
     local okT, errT = pcall(triggerStep)
     TB.lastError = (not okT) and tostring(errT) or nil
 
@@ -88718,7 +88718,7 @@ RunService:BindToRenderStep("LostFrontCameraLock", 2000, function()
     local function releaseLock()
         Controller.CameraLockTarget = nil
         Aim.lockedTarget, Aim.lockedPart = nil, nil
-        Aim.rollPlayer = nil -- the next lock rolls a new random part
+        Aim.rollPlayer = nil  
     end
 
     local camActive = s.CameraLockEnabled or s.CameraLockAutoAim
@@ -88776,7 +88776,7 @@ RunService:BindToRenderStep("LostFrontCameraLock", 2000, function()
     end
     Aim.lockedTarget, Aim.lockedPart = target, part
 
-    -- real projectile speed from the last measured shot, slider value until then
+     
     local speed = Controller.LastProjectileSpeed or s.CameraLockProjectileSpeed
     local accel = s.CameraLockDropComp and Vector3.new(0, -Workspace.Gravity / 8, 0) or nil
     local aimPoint = leadPoint(part, s.CameraLockPrediction and part or nil, cam.CFrame.Position, speed, accel)
@@ -88816,8 +88816,8 @@ task.spawn(function()
     end
 end)
 
--- defaults
--- [v5] silent aim is no longer switched on at load
+ 
+ 
 if Options.TriggerBotParts then pcall(function() Options.TriggerBotParts:SetValue({ Head = true }) end) end
 
 if Environment.LFHub then
@@ -88834,13 +88834,13 @@ if not ok then warn("[Project x] projectx_game.lua: " .. tostring(err)) end
 end
 do
 local ok, err = pcall(function()
--- ================================================================
--- projectx_lf_extras.lua: The Lost Front functions taken from the uploaded "Perplexity.win" script
--- that Project x did not have yet. ESP parts were left out on purpose (Project x has its own ESP).
--- Not carried over: the remote UI loader (loadstring/HttpGet) and the Discord webhook telemetry.
--- Every game path below comes from that script; nothing else was guessed.
--- Builds into the menu when menu.lua calls getgenv().ProjectXLFExtras({ Main = <Project x tab>, Perf = <Performance page> }).
--- ================================================================
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 local Zolar = getgenv().Zolar
 assert(Zolar, "run UI.txt first")
 getgenv().ProjectXLFExtras = function(Host)
@@ -88857,22 +88857,22 @@ getgenv().ProjectXLFExtras = function(Host)
 	local Workspace = workspace
 	local LocalPlayer = Players.LocalPlayer
 
-	-- game paths, all read from the uploaded script
+	 
 	local PATH = {
-		worldRoot = "IIIIllllIIIllIIlIlI_IIllIlIIIllII_o", -- workspace.<root>.<team folder>.<player name>
+		worldRoot = "IIIIllllIIIllIIlIlI_IIllIlIIIllII_o",  
 		teamRed = "lIIooolll",
 		teamBlue = "IIoooIIl",
-		network = "network", -- ReplicatedStorage.network
-		pickup = { "pickup", "collect" }, -- network.pickup.collect:FireServer(droppedChild)
-		dropped = { "debris", "dropped" }, -- workspace.debris.dropped
+		network = "network",  
+		pickup = { "pickup", "collect" },  
+		dropped = { "debris", "dropped" },  
 		grenadeFolders = { "debris", "projectiles", "placeables", "effects" },
 		droneFolders = { "placeables", "projectiles", "debris" },
-		hotbar = { "client", "hotbar" }, -- PlayerScripts.client.hotbar -> getsenv().onDied upvalue 3
+		hotbar = { "client", "hotbar" },  
 		importRoot = "lIIIlIIllIIlllIIIlllllIIlIIIIIlllIIIlIlllIllllIlIIIllIlIIIIl",
 		importKey = "IIIlllIIIIIIlllllIlllIlIIlIIIlllIIIllIIlIlIIIlIlllllIIlllllI",
-		cursorGui = "cursor", -- PlayerGui.cursor.Frame is the game's dot
-		screenGuis = { "blood", "vingette", "vingette-stable" }, -- PlayerGui, spelled like the game spells them
-		screenFx = { "deathblur", "deatheffect", "damage" }, -- PlayerScripts.client.player.*
+		cursorGui = "cursor",  
+		screenGuis = { "blood", "vingette", "vingette-stable" },  
+		screenFx = { "deathblur", "deatheffect", "damage" },  
 	}
 	local BASE_COOLDOWN = {
 		["ak-74m"] = 0.1, ["ak-12"] = 0.0857, ["aks-74u"] = 0.0857, akm = 0.1, asval = 0.067, vss = 0.08, svd = 0.25,
@@ -88896,7 +88896,7 @@ getgenv().ProjectXLFExtras = function(Host)
 		Conns[#Conns + 1] = c
 		return c
 	end
-	-- [v6] use the Project x renderer (GUI or Drawing, see ESP > ESP renderer) when it is there
+	 
 	local PXDrawNew = rawget(env, "ProjectXDrawingNew")
 	local HasDrawing = type(PXDrawNew) == "function" or (Drawing ~= nil and type(Drawing.new) == "function")
 	local function draw(kind, props)
@@ -88923,7 +88923,7 @@ getgenv().ProjectXLFExtras = function(Host)
 		return inst:FindFirstChildWhichIsA("BasePart", true)
 	end
 
-	-- ============ character (same lookup order as the uploaded script) ============
+	 
 	local function validChar(m)
 		if m and m.Parent and m:FindFirstChild("HumanoidRootPart") and m:FindFirstChildOfClass("Humanoid") then return m end
 		return nil
@@ -88965,7 +88965,7 @@ getgenv().ProjectXLFExtras = function(Host)
 		return r and r.Position or (cam and cam.CFrame.Position) or Vector3.zero
 	end
 
-	-- ============ rapid fire / fire delay ============
+	 
 	local origCooldown = setmetatable({}, { __mode = "k" })
 	local function writable(t)
 		if type(t) ~= "table" then return end
@@ -89039,7 +89039,7 @@ getgenv().ProjectXLFExtras = function(Host)
 		task.spawn(function() pcall(applyWeapons) end)
 	end
 
-	-- ============ auto pickup ============
+	 
 	local lastPick = setmetatable({}, { __mode = "k" })
 	local function pickupStep()
 		local folder = child(Workspace, PATH.dropped)
@@ -89061,16 +89061,16 @@ getgenv().ProjectXLFExtras = function(Host)
 		end
 	end
 
-	-- Forward game hit events to the separate sounds and effects system.
+	 
 	local lastKill = -10
 	local function confirm(kill)
 		if not Alive then return end
 		local now = os.clock()
 		if kill then
-			if now - lastKill < 0.2 then return end -- killData / killedPlayer / exp can all fire for one kill
+			if now - lastKill < 0.2 then return end  
 			lastKill = now
 		end
-		-- [v5] hit / kill sounds moved to Combat > Sounds (projectx_lf_fx.lua): publish the server event there
+		 
 		local hitBus = rawget(getgenv(), "ProjectXHitBus")
 		if type(hitBus) == "table" and type(hitBus.fire) == "function" then
 			pcall(hitBus.fire, kill and "kill" or "hit", { source = "server" })
@@ -89099,7 +89099,7 @@ getgenv().ProjectXLFExtras = function(Host)
 		end
 	end)
 
-	-- ============ custom crosshair ============
+	 
 	local Cross = { parts = {} }
 	local function guiParent()
 		local okH, h = pcall(function() return gethui and gethui() end)
@@ -89193,7 +89193,7 @@ getgenv().ProjectXLFExtras = function(Host)
 		end
 	end
 
-	-- ============ camera zoom (scope key) ============
+	 
 	local zoomHeld, zoomWas, zoomPrevFov = false, false, nil
 	local zoomBind, zoomToggleCtl
 	RunService:BindToRenderStep("ProjectXLFZoom", Enum.RenderPriority.Last.Value + 10, function()
@@ -89246,7 +89246,7 @@ getgenv().ProjectXLFExtras = function(Host)
 		if keyMatch(input, zoomKey()) then zoomHeld = false end
 	end))
 
-	-- ============ clean screen / no fog ============
+	 
 	local fxSaved = {}
 	local function cleanStep(on)
 		if not on then
@@ -89291,7 +89291,7 @@ getgenv().ProjectXLFExtras = function(Host)
 		end
 	end
 
-	-- ============ drone incoming alert / grenade alert / grenade trajectory ============
+	 
 	local okFont, plex = pcall(function() return Drawing.Fonts.Plex end)
 	local font = okFont and plex or 2
 	local droneText = draw("Text", { Size = 20, Center = true, Outline = true, Font = font, Visible = false })
@@ -89329,7 +89329,7 @@ getgenv().ProjectXLFExtras = function(Host)
 		grenades = out
 	end
 
-	-- drones: reuse the list Project x's own drone ESP keeps (Model with "player" + "throttle" attributes)
+	 
 	local fallbackDrones, droneScan = {}, 0
 	local function droneModels(now)
 		local c = env.LostFrontDrawingESP
@@ -89516,7 +89516,7 @@ getgenv().ProjectXLFExtras = function(Host)
 		end
 	end
 
-	-- ============ loops ============
+	 
 	local lastPickup, lastClean, lastFog, lastWeapons = 0, 0, 0, 0
 	keep(RunService.RenderStepped:Connect(function()
 		if not Alive then return end
@@ -89561,7 +89561,7 @@ getgenv().ProjectXLFExtras = function(Host)
 		if Alive and L.RapidFire then refreshWeapons() end
 	end))
 
-	-- ============ menu: Project x tab -> Extras ============
+	 
 	local Page = Host.Main:SubTab({ Name = "Extras", Icon = "shapes" })
 	local SWeap = Page:Section({ Name = "Weapons", Side = 1 })
 	local SLoot = Page:Section({ Name = "Loot", Side = 1 })
@@ -89646,16 +89646,16 @@ end
 end)
 if not ok then warn("[Project x] projectx_lf_extras.lua: " .. tostring(err)) end
 end
--- ================================================================
--- projectx_lf_fx.lua (Project x v5): Lost Front hit / kill sounds, bullet tracer for OUR shots,
--- hit effects trigger, first-person self visuals and an aura / trail check.
--- Game data comes only from the other parts of this script:
---   * our shots: the FastCast calculateDirection hook in projectx_game.lua publishes origin + direction
---   * server hit / kill: ReplicatedStorage.network killData / killedPlayer / exp, read in projectx_lf_extras.lua
---   * world root / team folder names: the same values projectx_lf_extras.lua uses
--- Nothing here was tested in game. Every toggle starts OFF.
--- Builds when menu.lua calls getgenv().ProjectXLFFx({ Sounds, Tracer, Hit, Self, Auras, Trails }).
--- ================================================================
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 do
 local ok, err = pcall(function()
 local env = getgenv()
@@ -89681,7 +89681,7 @@ local function busOf(name)
 	end
 	return b
 end
--- created now (before the menu runs) so projectx_game.lua and projectx_lf_extras.lua can publish into them
+ 
 local ShotBus = busOf("ProjectXShotBus")
 local HitBus = busOf("ProjectXHitBus")
 
@@ -89722,7 +89722,7 @@ env.ProjectXLFFx = function(Host)
 	local conns, offs = {}, {}
 	local function keep(c) conns[#conns + 1] = c return c end
 
-	-- ============ characters / teams (same lookup as projectx_lf_extras.lua) ============
+	 
 	local function validChar(m)
 		if m and m.Parent and m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") then return m end
 		return nil
@@ -89772,7 +89772,7 @@ env.ProjectXLFFx = function(Host)
 		return m, pl
 	end
 
-	-- ============ sound list: game defaults + local files + every sound list of this script ============
+	 
 	local names, byName, seenId = {}, {}, {}
 	local function addSound(label, id, path)
 		if id then
@@ -89827,7 +89827,7 @@ env.ProjectXLFFx = function(Host)
 		task.delay(8, function() pcall(function() s:Destroy() end) end)
 	end
 
-	-- ============ hits / kills ============
+	 
 	local lastHit, lastKill, lastRayHit = -10, -10, -10
 	local lastRay = nil
 	local function onHit(kind, info)
@@ -89839,12 +89839,12 @@ env.ProjectXLFFx = function(Host)
 		local now = os.clock()
 		if src == "ray" then stats.rayHits += 1 else stats.serverHits += 1 end
 		if kind == "kill" then
-			if now - lastKill < 0.6 then return end -- killData / killedPlayer / exp / the ray can all report one kill
+			if now - lastKill < 0.6 then return end  
 			lastKill = now
 			stats.kills += 1
 			if P.kill.on then play(P.kill) end
 		else
-			-- with "Both" the client ray is used first; the server confirm of the same bullet is skipped
+			 
 			if P.source == "Both" and src == "server" and now - lastRayHit < 0.35 then return end
 			if now - lastHit < 0.06 then return end
 			lastHit = now
@@ -89861,7 +89861,7 @@ env.ProjectXLFFx = function(Host)
 	end
 	offs[#offs + 1] = HitBus.on(onHit)
 
-	-- ============ tracer ============
+	 
 	local folder
 	local live = {}
 	local function tracerFolder()
@@ -89976,7 +89976,7 @@ env.ProjectXLFFx = function(Host)
 		local before = hum and hum.Health
 		local part = res.Instance
 		lastRay = { part = part, time = os.clock() }
-		-- wait for the bullet to arrive (the hook reports the projectile speed), then read the health drop
+		 
 		local speed = tonumber(info.speed)
 		local travel = (speed and speed > 0) and ((finish - origin).Magnitude / speed) or 0
 		task.delay(math.clamp(travel + 0.12, 0.12, 1.5), function()
@@ -90004,7 +90004,7 @@ env.ProjectXLFFx = function(Host)
 		onShot(ray.Origin + ray.Direction * 1.5, ray.Direction, { fallback = true })
 	end))
 
-	-- ============ first-person viewmodel highlight ============
+	 
 	local vmHL = {}
 	-- [v6] gethui() only when it is really inside the game (else the Highlight is never drawn), then CoreGui
 	local function hlParent()
@@ -90055,7 +90055,7 @@ env.ProjectXLFFx = function(Host)
 		end
 	end
 
-	-- ============ status ============
+	 
 	local labels = {}
 	local function setLabel(l, text) if l then pcall(function() l:Set(text) end) end end
 	local function bodyStatus()
@@ -90084,7 +90084,7 @@ env.ProjectXLFFx = function(Host)
 		setLabel(labels.self, bodyStatus())
 	end))
 
-	-- ============ menu ============
+	 
 	local function soundSection(page, title, side, cfg, flag)
 		local s = page:Section({ Name = title, Side = side })
 		s:Toggle({ Name = "Enabled", Default = false, Flag = flag .. "_on", Callback = function(v) cfg.on = v == true end })
@@ -90168,27 +90168,27 @@ if not ok then warn("[Project x] projectx_lf_fx.lua: " .. tostring(err)) end
 end
 do
 local ok, err = pcall(function()
--- ================================================================
--- projectx_lf_self.lua [v6]: self chams, self outline, auras and trails rebuilt for The Lost Front.
--- Why the old ones did not show on your character:
---   * Lost Front hides your own body: it sets real part Transparency (0.5..1) and LocalTransparencyModifier on
---     the local character (the 3D Person module has to undo exactly this every frame). The old self chams skipped
---     every part with Transparency >= 0.99 / LTM >= 0.95, and a Highlight on a fully transparent body draws nothing.
---   * the old auras / trails were parented INTO the character parts and looked the body up only through
---     Player.Character, so a hidden body, a rig with other part names or the game cleaning the character broke them.
--- What this module does instead:
---   * the character is resolved like projectx_lf_extras does it: Player.Character, then
---     workspace.<world root>.<team folder>.<player name>, then workspace.<player name>
---   * self chams = local proxy copies of the body parts (children stripped, anchored, no collision / query / touch)
---     that live in a folder under the Camera and are moved onto the real parts every frame. They are visible no
---     matter how the game hides the real body. In first person the head (and what sits on it) is skipped.
---   * auras / trails = our own anchored follower parts (same folder) that track the resolved root part every frame.
---     Nothing is parented into the character.
--- Particle textures: ProjectX/Assets/particles/<name>.png (salad_assets) through getcustomasset; when the file is
--- missing the built-in Roblox sparkle texture is used and the status line says so.
--- Nothing here was tested in game. Every toggle starts OFF.
--- Builds when menu.lua calls getgenv().ProjectXSelfFx({ Self = <Visuals > Self>, Auras = <Auras page>, Trails = <Trails page> }).
--- ================================================================
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 local env = getgenv()
 if type(rawget(env, "ProjectXSelfFxUnload")) == "function" then pcall(env.ProjectXSelfFxUnload) end
 
@@ -90197,12 +90197,12 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local LocalPlayer = Players.LocalPlayer
 
--- game paths: the same values projectx_lf_extras.lua uses (taken from the uploaded Lost Front script)
+ 
 local PATH = { worldRoot = "IIIIllllIIIllIIlIlI_IIllIlIIIllII_o", teamRed = "lIIooolll", teamBlue = "IIoooIIl" }
 
 local FX = { alive = true }
 
--- ============ character resolver ============
+ 
 local function validChar(m)
 	if m and m.Parent and m:FindFirstChild("HumanoidRootPart") and m:FindFirstChildOfClass("Humanoid") then return m end
 	return nil
@@ -90287,7 +90287,7 @@ local function getHolder()
 	return holder
 end
 
--- ============ textures ============
+ 
 local PARTICLES = { "comet_bloom", "p_bloom", "p_crown", "p_firefly", "p_glow", "p_glowboost", "p_heart", "p_lightning",
 	"p_snowflake", "p_softglow", "p_sparkle", "p_star", "p_starnew" }
 local BUILTIN = {
@@ -90323,7 +90323,7 @@ local function hue(speed, offset)
 	return Color3.fromHSV(((os.clock() * 0.15 * (speed or 1)) + (offset or 0)) % 1, 0.85, 1)
 end
 
--- ============ self chams + self outline ============
+ 
 local SC = {
 	on = false, mode = "ForceField", color = Color3.fromRGB(150, 110, 255), alpha = 0.3, rainbow = false, speed = 1,
 	accessories = true, hideHead = true,
@@ -90453,7 +90453,7 @@ local function scStep(now)
 	sc.fp = head ~= nil and (insideBox(head, camPos, 0.6) or (head.Position - camPos).Magnitude < 1.4)
 	local mat = MATERIAL[SC.mode] or Enum.Material.ForceField
 	local base = SC.rainbow and hue(SC.speed, 0) or SC.color
-	local alpha = SC.on and SC.alpha or 0.985 -- outline only: an almost invisible proxy carries the Highlight
+	local alpha = SC.on and SC.alpha or 0.985  
 	local refl = SC.mode == "Chromatic" and 0.25 or 0
 	table.clear(bulkParts)
 	table.clear(bulkFrames)
@@ -90499,7 +90499,7 @@ local function scStep(now)
 	end
 end
 
--- ============ auras + trails (follower rigs) ============
+ 
 local AU = {
 	on = false, tex = "p_sparkle", shape = "Around body", color = Color3.fromRGB(140, 200, 255), color2 = Color3.fromRGB(255, 120, 230),
 	rainbow = false, rate = 18, size = 1, life = 1.6, speed = 2, glow = 1, self = true, enemies = false,
@@ -90700,7 +90700,7 @@ local function fxStep(now)
 			local rc = root.CFrame
 			local pos = rc.Position
 			local drop = feetDrop(ch, root)
-			-- aura placement
+			 
 			r.body.CFrame = rc
 			r.feet.CFrame = CFrame.new(pos - Vector3.new(0, drop - 0.1, 0))
 			local a = now * 2.5
@@ -90723,7 +90723,7 @@ local function fxStep(now)
 				if feetOn then r.feetEm.Color = rainbowA end
 			end
 			if wantAura then auraOn += 1 end
-			-- trail placement
+			 
 			local tcf = rc
 			if TR.always then
 				tcf = rc * CFrame.new(math.sin(now * 6) * 0.35, 0, math.cos(now * 6) * 0.35)
@@ -90756,7 +90756,7 @@ local function fxStep(now)
 	fxStatus.rigs, fxStatus.auraOn, fxStatus.trailOn = n, auraOn, trailOn
 end
 
--- ============ loop ============
+ 
 local BIND = "ProjectXSelfFx"
 local lastErr
 local function step()
@@ -90773,7 +90773,7 @@ end
 pcall(function() RunService:UnbindFromRenderStep(BIND) end)
 RunService:BindToRenderStep(BIND, Enum.RenderPriority.Last.Value, step)
 
--- tells the Project x Highlight budget how many Highlights this module draws
+ 
 pcall(function()
 	local B = rawget(env, "ProjectXHighlightBudget")
 	if type(B) == "table" and type(B.external) == "table" then
@@ -90794,7 +90794,7 @@ env.ProjectXSelfFxUnload = function()
 	end)
 end
 
--- ============ menu ============
+ 
 env.ProjectXSelfFx = function(Host)
 	Host = Host or {}
 	local labels = {}
@@ -90888,8 +90888,8 @@ local clock0 = os.clock()
 local function stamp(name)
 	if getgenv().ZolarProfile then print(string.format("PROFILE %-14s %.2fs", name, os.clock() - clock0)) end
 end
--- [v5] every module is mounted on its own. Before, one module that threw (visuals, sanity, media, fx, modules,
--- salad) stopped the rest of the menu, so whatever came after it did not load. Now it warns and goes on.
+ 
+ 
 local mountReport = { loaded = {}, failed = {} }
 getgenv().ProjectXMountReport = mountReport
 local function mount(name, fn, ...)
@@ -90934,14 +90934,14 @@ end
  
 local Combat = Window:Tab({ Name = "Combat", Icon = "swords" })
  
--- [v5] Skins tab (Knives / Guns) removed. Old Movement subtab removed: the Movement tab now only has the
--- Project x movement page, renamed to "Movement" in projectx_game.lua.
+ 
+ 
 local Movement = Window:Tab({ Name = "Movement", Icon = "footprints" })
  
 local Visuals = Window:Tab({ Name = "Visuals", Icon = "eye" })
 local ProjectXTab = Window:Tab({ Name = "Project x", Icon = "crosshair" })
  
--- Project x game functions (silent aim, aim, trigger bot, ESP, world, movement, camera)
+ 
 mount("Project x game functions", getgenv().ProjectXGame, { Window = Window, Combat = Combat, Movement = Movement, Main = ProjectXTab })
 local Targets = Combat:SubTab({ Name = "Targets", Icon = "users" })
 local CombatSounds = Combat:SubTab({ Name = "Sounds", Icon = "volume-2" })
@@ -90953,11 +90953,11 @@ local WorldSection = setmetatable({}, {
 		return function() return self end
 	end,
 })
--- [v6] Visuals > ESP (MM2 ESP) removed. Player arrows moved to Visuals > World.
+ 
 local World = Visuals:SubTab({ Name = "World", Icon = "globe" })
 local Self = Visuals:SubTab({ Name = "Self", Icon = "user" })
 local LocalSection = Self:Section({ Name = "Local", Side = 1 })
--- Настройка FOV восстанавливает значение игры перед следующим кадром камеры.
+ 
 do
 (function()
     local env = getgenv()
@@ -91006,9 +91006,9 @@ do
     end
 end)()
 end
--- [v6] Self outline / Self chams sections are built by projectx_lf_self.lua (one self chams only)
+ 
 local Effects = Visuals:SubTab({ Name = "Effects", Icon = "sparkles" })
--- [v5] Murder / Players effects, Chibi and Knife & footsteps (MM2) removed; the tracer is rebuilt for Lost Front
+ 
 local TracerSection = Effects:Section({ Name = "Bullet tracer", Side = 1 })
 local HitSection = Effects:Section({ Name = "Hit effects", Side = 2 })
 local Character = Visuals:SubTab({ Name = "Character", Icon = "shirt" })
@@ -91033,7 +91033,7 @@ local FxHats = AurasTab:SubTab({ Name = "Hats", Icon = "hat-glasses" })
 local FxCatalog = AurasTab:SubTab({ Name = "Catalog", Icon = "shopping-bag" })
  
 local Misc = Window:Tab({ Name = "Misc", Icon = "shapes" })
--- [v6] Misc > Tools and Misc > Server removed, Performance stays. Old references go to the invisible WorldSection.
+ 
 local Tools = WorldSection
 local ServerPage = WorldSection
 local PerfPage = Misc:SubTab({ Name = "Performance", Icon = "gauge" })
@@ -91050,7 +91050,7 @@ mount("hit effects", getgenv().ZolarSanity, {
 })
 stamp("sanity done")
  
--- Restore the image galleries alongside the Lost Front effect controls.
+ 
 mount("auras / trails", getgenv().ZolarFx, { Auras = Auras, Trail = FxTrails, Cosmetic = FxCosmetics, Hats = FxHats })
 stamp("fx done")
  
@@ -91068,18 +91068,18 @@ stamp("modules done")
  
 mount("salad", getgenv().ZolarSalad, {
 	Narrow = { FxHats },
-	Titles = { Trail = WorldSection, Trade = WorldSection }, -- [v6] old walk trail / trade pages not shown
+	Titles = { Trail = WorldSection, Trade = WorldSection },  
 	AuraGallery = function(params)
 		return getgenv().ZolarAurasSalad(params)
 	end,
 	Pages = {
-		["Visuals/ESP"] = WorldSection, -- [v6] MM2 ESP removed
+		["Visuals/ESP"] = WorldSection,  
 		["Visuals/Effects"] = Effects,
 		["Visuals/World"] = World,
 		["Visuals/Weather"] = Weather,
 		["Visuals/Sky"] = Weather,
-		["Visuals/Auras"] = FxHats, -- [v6] Salad aura tuning (size / density / glow) sits next to the hats that use it
-		["Server"] = WorldSection, -- [v6] Misc > Server removed
+		["Visuals/Auras"] = FxHats,  
+		["Server"] = WorldSection,  
 		["Settings/Performance"] = PerfPage,
 		["Settings/UI"] = InterfacePage,
 		["Settings/Interface"] = InterfacePage,
@@ -91087,11 +91087,11 @@ mount("salad", getgenv().ZolarSalad, {
 })
 stamp("salad done")
  
--- [v5] Lost Front: hit / kill sounds (Combat > Sounds), bullet tracer, hit effects trigger, first-person self, aura check
+ 
 mount("Lost Front sounds / tracer", getgenv().ProjectXLFFx, {
 	Sounds = CombatSounds, Tracer = TracerSection, Hit = HitSection, Self = Self,
 })
--- [v6] self chams / self outline (Visuals > Self), aura (Auras > Auras), trail (Auras > Trails), rebuilt for Lost Front
+ 
 mount("Lost Front self chams / auras / trails", getgenv().ProjectXSelfFx, { Self = Self, Auras = Auras, Trails = FxTrails })
  
  
@@ -91182,7 +91182,7 @@ menuKey.Set = function(self, key)
 	if key then Zolar.MenuKeybind = key end
 end
  
--- Configs are loaded only by an explicit action in Settings > Configs.
+ 
 Keys:Button({
 	Name = "Unload script",
 	Callback = function()
@@ -91191,14 +91191,14 @@ Keys:Button({
 	end,
 })
  
--- [v6] Lobby NPC / Trolly NPC removed with Misc > Tools
+ 
  
 mount("menu extras", getgenv().ZolarExtras, {
 		Sounds = General:Section({ Name = "Menu sounds", Side = 2 }),
 		Sticker = General:Section({ Name = "Stickers", Side = 1 }),
 		Binds = General:Section({ Name = "Keybind list", Side = 1 }),
 		Cursor = General:Section({ Name = "Cursor", Side = 2 }),
-		Arrows = World:Section({ Name = "Player arrows", Side = 2 }), -- [v6] was Visuals > ESP
+		Arrows = World:Section({ Name = "Player arrows", Side = 2 }),  
 		Jump = Effects:Section({ Name = "Jump circles", Side = 2 }),
 })
 stamp("extras done")
@@ -91254,5 +91254,5 @@ end)
 if not ok then warn("[Salad] menu.lua: " .. tostring(err)) end
 end
 
--- [Project x v5] load finished (each part above is pcall-wrapped, so this always runs)
+ 
 pcall(function() getgenv().__ProjectXLoading = nil end)
