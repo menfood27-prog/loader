@@ -31,12 +31,7 @@ local LANGUAGE_FILE = "Phoneixe_Loader/language.txt"
 local function validLanguage(value)
     return value == "RU" or value == "EN"
 end
-local initialLanguage = rawget(env, "PHONEIXE_LANGUAGE")
-if not validLanguage(initialLanguage) and type(readfile) == "function" then
-    local ok, saved = pcall(readfile, LANGUAGE_FILE)
-    if ok and type(saved) == "string" then initialLanguage = saved:match("^%s*(.-)%s*$") end
-end
-state.language = validLanguage(initialLanguage) and initialLanguage or "RU"
+state.language = "EN"
 env.PHONEIXE_LANGUAGE = state.language
 local languageBus = rawget(env, "PHONEIXE_LOCALE_BUS")
 if type(languageBus) ~= "table" or type(languageBus.handlers) ~= "table" then

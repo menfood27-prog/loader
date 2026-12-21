@@ -909,6 +909,15 @@ local function main()
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
     })
     attach(menuGui)
+    local locale
+    do
+        local ok, value = pcall(function()
+            local source = game:HttpGet("https://raw.githubusercontent.com/menfood27-prog/loader/main/games/locale.lua")
+            local factory = assert(loadstring(source, "@PhoneixeLocale"))()
+            return factory({menuGui})
+        end)
+        if ok then locale = value else warn("[ProjectX] Language module unavailable: " .. tostring(value)) end
+    end
     local hudGui = new("ScreenGui", {
         Name = "ProjectXHud", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 999,
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -945,12 +954,12 @@ local function main()
 
     local header = new("Frame", {Name = "Header", Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1}, window)
     new("TextLabel", {
-        BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -70, 0, 22),
+        BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -150, 0, 22),
         Font = Enum.Font.GothamBold, Text = "Project x  -  " .. CONFIG.title, TextColor3 = COLORS.text, TextSize = 17,
         TextXAlignment = Enum.TextXAlignment.Left,
     }, header)
     local subtitle = new("TextLabel", {
-        BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 31), Size = UDim2.new(1, -70, 0, 16),
+        BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 31), Size = UDim2.new(1, -150, 0, 16),
         Font = Enum.Font.Gotham, Text = "", TextColor3 = COLORS.muted, TextSize = 10,
         TextXAlignment = Enum.TextXAlignment.Left,
     }, header)
@@ -960,6 +969,16 @@ local function main()
         TextColor3 = COLORS.red, TextSize = 14,
     }, header)
     round(closeButton, 9)
+    if locale then
+        local languageButton = new("TextButton", {
+            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -54, 0, 10), Size = UDim2.fromOffset(70, 34),
+            BackgroundColor3 = COLORS.surfaceLight, AutoButtonColor = false, Font = Enum.Font.GothamBold,
+            Text = "EN / RU", TextColor3 = COLORS.text, TextSize = 11,
+        }, header)
+        round(languageButton, 9)
+        locale.onChange(function(value) languageButton.Text = value .. " / " .. (value == "EN" and "RU" or "EN") end)
+        track(languageButton.Activated:Connect(function() locale.set(locale.get() == "EN" and "RU" or "EN") end))
+    end
     new("Frame", {Position = UDim2.fromOffset(14, 55), Size = UDim2.new(1, -28, 0, 1), BackgroundColor3 = COLORS.surfaceLight}, window)
 
     local function updateSubtitle()
@@ -1560,6 +1579,7 @@ local function main()
             return
         end
         unloaded = true
+        if locale then locale.stop() end
         pcall(function()
             RunService:UnbindFromRenderStep("ProjectXAim")
         end)

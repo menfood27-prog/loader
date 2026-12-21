@@ -51185,9 +51185,14 @@ function SaladApplication.installMenu(context)
 		Callback = function(value) pcall(window.SetKeybindList, window, value) end})
 	section:Dropdown({Text = "Language", NoSave = true, Default = settings.ui.lang or "en",
 		Options = {{code = "en", label = "English"}, {code = "ru", label = "Р усский"}}, Callback = function(language)
-			settings.ui.lang = language
-			translation.setLang(language)
-			for _, callback in ipairs(globals.__saladNovaLangHooks or {}) do pcall(callback) end
+			local locale = rawget(globals, "PHONEIXE_ACTIVE_LOCALE")
+			if type(locale) == "table" and type(locale.set) == "function" then
+				locale.set(language == "ru" and "RU" or "EN")
+			else
+				settings.ui.lang = language
+				translation.setLang(language)
+				for _, callback in ipairs(globals.__saladNovaLangHooks or {}) do pcall(callback) end
+			end
 		end})
 end
 function SaladApplication.installGeneral(context)
@@ -73892,6 +73897,8 @@ local function start(S)
 	genv.__saladNovaLangHooks = genv.__saladNovaLangHooks or {}
 	genv.__saladBinds = genv.__saladBinds or {}
 	local settings = mods.Configuration.load(environment, HttpService, versions)
+	settings.ui = type(settings.ui) == "table" and settings.ui or {}
+	settings.ui.lang = genv.PHONEIXE_LANGUAGE == "RU" and "ru" or "en"
 	if type(settings.ctrl) ~= "table" then settings.ctrl = {} end
 	local defaults = mods.Configuration.defaultView(settings, versions)
 	local translation = mods.Translation.create()
@@ -73917,6 +73924,15 @@ local function start(S)
 	tabCache = {}
 	local connections = {}
 	local window = { Destroyed = false, OverlayScale = 1 }
+	local phoneixeLocale = rawget(genv, "PHONEIXE_ACTIVE_LOCALE")
+	if type(phoneixeLocale) == "table" and type(phoneixeLocale.onChange) == "function" then
+		phoneixeLocale.onChange(function(language)
+			if window.Destroyed then return end
+			settings.ui.lang = language == "RU" and "ru" or "en"
+			translation.setLang(settings.ui.lang)
+			for _, callback in ipairs(genv.__saladNovaLangHooks or {}) do pcall(callback) end
+		end)
+	end
 	do
 		local overlay = Instance.new("ScreenGui")
 		overlay.Name = "ZolarSaladOverlay"
@@ -90895,6 +90911,26 @@ local Loader = Zolar:Loading({ Text = "Starting" })
 Loader:Set(0.4, "Loading assets")
 Loader:Set(0.7, "Building the menu")
 local Window = Zolar:Window({ Name = "Project x", Loader = true })
+local phoneixeLocale
+local localeOk, localeResult = pcall(function()
+    local source = game:HttpGet("https://raw.githubusercontent.com/menfood27-prog/loader/main/games/locale.lua")
+    local factory = assert(loadstring(source, "@PhoneixeLocale"))()
+    return factory({Zolar.Holder.Instance, Zolar.PopupHolder.Instance})
+end)
+if localeOk then
+    phoneixeLocale = localeResult
+    getgenv().PHONEIXE_ACTIVE_LOCALE = phoneixeLocale
+    local oldUnload = getgenv().ZolarUnloadAll
+    if type(oldUnload) == "function" then
+        getgenv().ZolarUnloadAll = function(...)
+            phoneixeLocale.stop()
+            if getgenv().PHONEIXE_ACTIVE_LOCALE == phoneixeLocale then getgenv().PHONEIXE_ACTIVE_LOCALE = nil end
+            return oldUnload(...)
+        end
+    end
+else
+    warn("[Project x] Language module unavailable: " .. tostring(localeResult))
+end
  
 local Combat = Window:Tab({ Name = "Combat", Icon = "swords" })
  
@@ -91062,6 +91098,11 @@ mount("Lost Front self chams / auras / trails", getgenv().ProjectXSelfFx, { Self
 local Settings = Window:Tab({ Name = "Settings", Icon = "settings" })
 local General = Settings:SubTab({ Name = "General", Icon = "sliders-horizontal" })
 local Look = General:Section({ Name = "Appearance", Side = 1 })
+if phoneixeLocale then
+    Look:Button({ Name = "EN / RU", Callback = function()
+        phoneixeLocale.set(phoneixeLocale.get() == "EN" and "RU" or "EN")
+    end })
+end
 local themes = {}
 for _, entry in Zolar.ThemePresets or {} do themes[#themes + 1] = entry.Name end
 if #themes > 0 then
