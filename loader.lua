@@ -1,16 +1,5 @@
--- Phoneixe Loader: manual game selection; Jnkie key check and public GitHub scripts.
--- Source of Jnkie API contract: https://docs.jnkie.com/roblox-sdk/external-loader
--- The three game scripts are public in this repository; the UI key check cannot protect direct raw URLs.
--- Supplied by owner: provider name "lo", provider ID 34079, Jnkie user ID 1243048.
--- The provider ID is retained for reference and is not substituted for the SDK service name.
--- Enter only public service and script token information below. Never put private API keys here.
+-- Phoneixe Loader: keyless manual selection of public game scripts.
 local SETTINGS = {
-    service = "Phoenix X", -- Service name confirmed by the owner.
-    identifier = "1243048",
-    provider = "lo",
-    providerId = 34079,
-    getKeyUrl = "https://jnkie.com/get-key/phoenixs",
-    sdkUrl = "https://jnkie.com/sdk/library.lua",
     rawBase = "https://raw.githubusercontent.com/menfood27-prog/loader/main/",
     scripts = {
         -- Place IDs: official Roblox game pages, observed 2026-12-20.
@@ -19,22 +8,14 @@ local SETTINGS = {
         -- Source: ProjectX_v27.lua.txt
         { id = "lostfront", title = "THE LOST FRONT", subtitle = "Project X", placeId = 102871156420149, path = "games/lost_front.lua" },
         -- Source: SaladVisuals_Phoneixe.luau
-        { id = "austerity", title = "AUSTERITY", subtitle = "Salad Visuals", placeId = 138857780930989, path = "games/austerity.lua" },
+        { id = "austerity", title = "AUSTERITY", subtitle = "Phoneixe", placeId = 138857780930989, path = "games/austerity.lua" },
     },
 }
 
--- Optional public Jnkie configuration supplied before launching.
 local env = type(getgenv) == "function" and getgenv() or _G
-local options = rawget(env, "PHONEIXE_LOADER_CONFIG")
-if type(options) == "table" then
-    if type(options.service) == "string" and options.service ~= "" then SETTINGS.service = options.service end
-    if type(options.identifier) == "string" and options.identifier ~= "" then SETTINGS.identifier = options.identifier end
-    if type(options.provider) == "string" and options.provider ~= "" then SETTINGS.provider = options.provider end
-end
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
-local HttpService = game:GetService("HttpService")
 local player = Players.LocalPlayer
 while not player do
     task.wait()
@@ -44,13 +25,59 @@ local playerGui = player:WaitForChild("PlayerGui")
 local existing = rawget(env, "PhoneixeLoader")
 if type(existing) == "table" and type(existing.Stop) == "function" then pcall(existing.Stop) end
 
-local state = { alive = true, busy = false, generation = 0, selected = 1, verifiedKey = nil, connections = {} }
-local SAVE_DIR, SAVE_FILE = "Phoneixe_Loader", "Phoneixe_Loader/remember.json"
+local state = { alive = true, busy = false, generation = 0, selected = 1, connections = {} }
+local SAVE_DIR = "Phoneixe_Loader"
+local LANGUAGE_FILE = "Phoneixe_Loader/language.txt"
+local function validLanguage(value)
+    return value == "RU" or value == "EN"
+end
+local initialLanguage = rawget(env, "PHONEIXE_LANGUAGE")
+if not validLanguage(initialLanguage) and type(readfile) == "function" then
+    local ok, saved = pcall(readfile, LANGUAGE_FILE)
+    if ok and type(saved) == "string" then initialLanguage = saved:match("^%s*(.-)%s*$") end
+end
+state.language = validLanguage(initialLanguage) and initialLanguage or "RU"
+env.PHONEIXE_LANGUAGE = state.language
+local languageBus = rawget(env, "PHONEIXE_LOCALE_BUS")
+if type(languageBus) ~= "table" or type(languageBus.handlers) ~= "table" then
+    languageBus = { handlers = {} }
+    env.PHONEIXE_LOCALE_BUS = languageBus
+end
+local function saveLanguage(language)
+    env.PHONEIXE_LANGUAGE = language
+    local saved = false
+    if type(writefile) == "function" and type(isfolder) == "function" and type(makefolder) == "function" then
+        saved = pcall(function()
+            if not isfolder(SAVE_DIR) then makefolder(SAVE_DIR) end
+            writefile(LANGUAGE_FILE, language)
+        end)
+    end
+    for handler in pairs(languageBus.handlers) do pcall(handler, language) end
+    return saved
+end
+local english = {
+ ["ВЫБЕРИ ИГРУ"] = "SELECT A GAME", ["ВЫБРАНО"] = "SELECTED", ["ВЫБРАННАЯ ИГРА"] = "SELECTED GAME", ["БЕЗ КЛЮЧА"] = "NO KEY REQUIRED",
+ ["Выбери игру и нажми «Запустить»."] = "Select a game and press Launch.", ["Выбрана игра. Нажми «Запустить»."] = "Game selected. Press Launch.",
+ ["ЗАПУСТИТЬ  /  "] = "LAUNCH  /  ", ["ПОДОЖДИ..."] = "PLEASE WAIT...", ["Исполнитель не поддерживает loadstring."] = "Your executor does not support loadstring.",
+ ["Не удалось выполнить запрос. Попробуй ещё раз."] = "The request failed. Please try again.", ["Загрузка ещё выполняется; ожидаем ответ."] = "Still loading; waiting for a response.",
+ ["Загружаем "] = "Loading ", ["Не удалось получить файл игры с GitHub."] = "Could not download the game file from GitHub.", ["Запуск отменён."] = "Launch cancelled.",
+ ["Ошибка синтаксиса файла игры: "] = "Game script syntax error: ", ["Ошибка запуска файла игры: "] = "Game script error: ",
+ ["Код игры запущен. Проверь меню в игре."] = "Game script started. Check the in-game menu.", ["Не удалось запустить скрипт."] = "Could not start the script.",
+}
+local prefixes = { "Загружаем ", "Ошибка синтаксиса файла игры: ", "Ошибка запуска файла игры: " }
+local function translate(message)
+    if state.language ~= "EN" or type(message) ~= "string" then return message end
+    if english[message] then return english[message] end
+    for _, prefix in ipairs(prefixes) do
+        if message:sub(1, #prefix) == prefix then return english[prefix] .. message:sub(#prefix + 1) end
+    end
+    return message
+end
 local color = {
-    base = Color3.fromRGB(11, 12, 21), panel = Color3.fromRGB(20, 20, 34),
-    card = Color3.fromRGB(29, 28, 45), line = Color3.fromRGB(70, 65, 92),
-    text = Color3.fromRGB(246, 244, 255), muted = Color3.fromRGB(163, 159, 186),
-    accent = Color3.fromRGB(190, 151, 255), green = Color3.fromRGB(111, 226, 177),
+    base = Color3.fromRGB(6, 6, 8), panel = Color3.fromRGB(15, 15, 18),
+    card = Color3.fromRGB(22, 22, 26), line = Color3.fromRGB(52, 52, 64),
+    text = Color3.fromRGB(240, 240, 245), muted = Color3.fromRGB(150, 150, 162),
+    accent = Color3.fromRGB(240, 240, 245), green = Color3.fromRGB(111, 226, 177),
     red = Color3.fromRGB(255, 139, 151),
 }
 local function keep(connection)
@@ -86,31 +113,6 @@ local function button(parent, caption, fill)
     round(obj, 8)
     return obj
 end
-local function findEntry(id)
-    for index, entry in ipairs(SETTINGS.scripts) do if entry.id == id then return index end end
-    return nil
-end
-local function readRemembered()
-    if type(readfile) ~= "function" then return nil end
-    local ok, value = pcall(function() return HttpService:JSONDecode(readfile(SAVE_FILE)) end)
-    if not ok or type(value) ~= "table" or value.version ~= 1 then return nil end
-    if type(value.key) ~= "string" or #value.key < 1 or #value.key > 1024 then return nil end
-    if type(value.selected) ~= "string" or not findEntry(value.selected) then return nil end
-    return value
-end
-local function saveRemembered(key, id)
-    if type(writefile) ~= "function" or type(isfolder) ~= "function" or type(makefolder) ~= "function" then
-        return false
-    end
-    local ok = pcall(function()
-        if not isfolder(SAVE_DIR) then makefolder(SAVE_DIR) end
-        writefile(SAVE_FILE, HttpService:JSONEncode({ version = 1, key = key, selected = id }))
-    end)
-    return ok
-end
-local remembered = readRemembered()
-if remembered then state.selected = findEntry(remembered.selected) or 1 end
-
 local gui = create("ScreenGui", {
     Name = "PhoneixeLoader", ResetOnSpawn = false, IgnoreGuiInset = true,
     DisplayOrder = 990, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -122,9 +124,9 @@ local window = create("Frame", {
     Size = UDim2.fromOffset(780, 470), BackgroundColor3 = color.base, BorderSizePixel = 0,
     Active = true, ClipsDescendants = true,
 }, gui)
-round(window, 16); stroke(window, color.line, 0.12)
+round(window, 9); stroke(window, color.line, 0.12)
 create("UIGradient", {
-    Color = ColorSequence.new(Color3.fromRGB(255, 235, 255), Color3.fromRGB(205, 210, 245)),
+    Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(216, 216, 224)),
     Rotation = 100,
 }, window)
 local header = create("Frame", { Size = UDim2.new(1, 0, 0, 58), BackgroundTransparency = 1, Active = true }, window)
@@ -137,11 +139,13 @@ local brandLetter = text(brandMark, "P", 17, color.base)
 brandLetter.Font, brandLetter.TextXAlignment = Enum.Font.GothamBold, Enum.TextXAlignment.Center
 brandLetter.Size = UDim2.fromScale(1, 1)
 local brand = text(header, "PHONEIXE", 17, color.text)
-brand.Font, brand.Position, brand.Size = Enum.Font.GothamBold, UDim2.fromOffset(56, 10), UDim2.new(1, -120, 0, 22)
+brand.Font, brand.Position, brand.Size = Enum.Font.GothamBold, UDim2.fromOffset(56, 10), UDim2.new(1, -186, 0, 22)
 local tagline = text(header, "SELECT  /  CONNECT  /  PLAY", 10, color.muted)
-tagline.Position, tagline.Size = UDim2.fromOffset(57, 33), UDim2.new(1, -115, 0, 14)
+tagline.Position, tagline.Size = UDim2.fromOffset(57, 33), UDim2.new(1, -186, 0, 14)
 local close = button(header, "×", color.card)
 close.AnchorPoint, close.Position, close.Size, close.TextSize = Vector2.new(1, 0), UDim2.new(1, -14, 0, 12), UDim2.fromOffset(34, 34), 22
+local languageButton = button(header, "RU / EN", color.card)
+languageButton.AnchorPoint, languageButton.Position, languageButton.Size = Vector2.new(1, 0), UDim2.new(1, -54, 0, 12), UDim2.fromOffset(62, 34)
 local divider = create("Frame", { Position = UDim2.fromOffset(0, 57), Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, BackgroundColor3 = color.line, BackgroundTransparency = 0.5 }, window)
 local body = create("ScrollingFrame", {
     Position = UDim2.fromOffset(14, 68), Size = UDim2.new(1, -28, 1, -82), BackgroundTransparency = 1,
@@ -163,7 +167,7 @@ for index, entry in ipairs(SETTINGS.scripts) do
         Text = "", AutoButtonColor = false, BackgroundColor3 = color.card, BorderSizePixel = 0,
         Size = UDim2.new(1, -6, 0, 94), LayoutOrder = index, ClipsDescendants = true,
     }, cardList)
-    round(card, 12)
+    round(card, 7)
     local outline = stroke(card, color.line, 0.35)
     local marker = create("Frame", {
         Position = UDim2.fromOffset(0, 17), Size = UDim2.fromOffset(3, 60),
@@ -184,63 +188,56 @@ for index, entry in ipairs(SETTINGS.scripts) do
     selected.Font, selected.Position, selected.Size = Enum.Font.GothamBold, UDim2.fromOffset(160, 64), UDim2.new(1, -176, 0, 14)
     cardWidgets[index] = { frame = card, outline = outline, marker = marker, pic = pic, name = name, sub = sub, selected = selected }
 end
-local keyPanel = create("Frame", { BackgroundColor3 = color.panel, BorderSizePixel = 0 }, body)
-round(keyPanel, 12); stroke(keyPanel, color.line, 0.3)
-create("UIGradient", {
-    Color = ColorSequence.new(Color3.fromRGB(255, 230, 255), Color3.fromRGB(205, 210, 245)),
-    Rotation = 105,
-}, keyPanel)
-local keyTitle = text(keyPanel, "ДОСТУП", 16, color.text)
-keyTitle.Font, keyTitle.Position, keyTitle.Size = Enum.Font.GothamBold, UDim2.fromOffset(17, 16), UDim2.new(1, -34, 0, 22)
-local keyHint = text(keyPanel, "Получи ключ и активируй его для выбранной игры.", 11, color.muted)
-keyHint.Position, keyHint.Size, keyHint.TextWrapped, keyHint.TextTruncate = UDim2.fromOffset(17, 42), UDim2.new(1, -34, 0, 34), true, Enum.TextTruncate.None
-keyHint.TextYAlignment = Enum.TextYAlignment.Top
-local keyBox = create("TextBox", {
-    Position = UDim2.fromOffset(17, 84), Size = UDim2.new(1, -34, 0, 38),
-    BackgroundColor3 = color.base, BorderSizePixel = 0, TextColor3 = color.text,
-    PlaceholderColor3 = color.muted, PlaceholderText = "Вставь ключ Jnkie", Text = "",
-    Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false,
-}, keyPanel)
-round(keyBox, 8); stroke(keyBox, color.line, 0.2)
-local getKey = button(keyPanel, "ПОЛУЧИТЬ КЛЮЧ", color.card)
-getKey.Position, getKey.Size = UDim2.fromOffset(17, 132), UDim2.new(1, -34, 0, 34)
-local activate = button(keyPanel, "АКТИВИРОВАТЬ", color.accent)
-activate.Position, activate.Size, activate.TextColor3 = UDim2.fromOffset(17, 174), UDim2.new(1, -34, 0, 36), color.base
-create("UIGradient", {
-    Color = ColorSequence.new(Color3.fromRGB(213, 184, 255), Color3.fromRGB(157, 118, 244)),
-}, activate)
-local launch = button(keyPanel, "ЗАПУСТИТЬ", color.card)
-launch.Position, launch.Size = UDim2.fromOffset(17, 218), UDim2.new(1, -34, 0, 36)
-local status = text(keyPanel, "Выбери игру и введи ключ.", 11, color.muted)
-status.Position, status.Size, status.TextWrapped, status.TextTruncate = UDim2.fromOffset(17, 264), UDim2.new(1, -34, 0, 45), true, Enum.TextTruncate.None
+local detailsPanel = create("Frame", { BackgroundColor3 = color.panel, BorderSizePixel = 0 }, body)
+round(detailsPanel, 7); stroke(detailsPanel, color.line, 0.3)
+create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255,255,255), Color3.fromRGB(216,216,224)), Rotation = 105 }, detailsPanel)
+local detailHeading = text(detailsPanel, "ВЫБРАННАЯ ИГРА", 11, color.muted)
+detailHeading.Font, detailHeading.Position, detailHeading.Size = Enum.Font.GothamBold, UDim2.fromOffset(17,15), UDim2.new(1,-34,0,20)
+local detailImage = create("ImageLabel", { Position = UDim2.fromOffset(17,43), Size = UDim2.new(1,-34,0,120), BackgroundColor3 = color.base, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Crop }, detailsPanel)
+round(detailImage, 7)
+local detailName = text(detailsPanel, "", 17, color.text)
+detailName.Font, detailName.Position, detailName.Size = Enum.Font.GothamBold, UDim2.fromOffset(17,176), UDim2.new(1,-34,0,23)
+local detailSub = text(detailsPanel, "", 11, color.muted)
+detailSub.Position, detailSub.Size = UDim2.fromOffset(17,201), UDim2.new(1,-34,0,18)
+local noKey = text(detailsPanel, "БЕЗ КЛЮЧА", 10, color.green)
+noKey.Font, noKey.Position, noKey.Size = Enum.Font.GothamBold, UDim2.fromOffset(17,228), UDim2.new(1,-34,0,15)
+local launch = button(detailsPanel, "ЗАПУСТИТЬ", color.accent)
+launch.Position, launch.Size, launch.TextColor3 = UDim2.fromOffset(17,255), UDim2.new(1,-34,0,42), color.base
+local status = text(detailsPanel, "Выбери игру и нажми «Запустить».", 11, color.muted)
+status.Position, status.Size, status.TextWrapped, status.TextTruncate = UDim2.fromOffset(17,308), UDim2.new(1,-34,0,48), true, Enum.TextTruncate.None
 status.TextYAlignment = Enum.TextYAlignment.Top
-local linkBox = create("TextBox", {
-    Position = UDim2.fromOffset(17, 313), Size = UDim2.new(1, -34, 0, 31),
-    BackgroundColor3 = color.base, BorderSizePixel = 0, Text = SETTINGS.getKeyUrl,
-    TextColor3 = color.text, Font = Enum.Font.Code, TextSize = 10,
-    ClearTextOnFocus = false, TextEditable = false, Visible = false,
-}, keyPanel)
-round(linkBox, 6)
-local forget = button(keyPanel, "ЗАБЫТЬ КЛЮЧ", color.card)
-forget.Position, forget.Size = UDim2.fromOffset(17, 350), UDim2.new(1, -34, 0, 32)
-local storageNote = text(keyPanel, "Проверенный ключ сохраняется на устройстве.", 10, color.muted)
-storageNote.Position, storageNote.Size, storageNote.TextWrapped, storageNote.TextTruncate = UDim2.fromOffset(17, 390), UDim2.new(1, -34, 0, 32), true, Enum.TextTruncate.None
-storageNote.TextYAlignment = Enum.TextYAlignment.Top
 
 local function setStatus(message, tint)
-    if state.alive then status.Text, status.TextColor3 = message, tint or color.muted end
+    state.statusMessage = message
+    if state.alive then status.Text, status.TextColor3 = translate(message), tint or color.muted end
 end
 local function refresh()
     for index, card in ipairs(cardWidgets) do
         local selected = index == state.selected
         card.outline.Color = selected and color.accent or color.line
         card.outline.Transparency = selected and 0.05 or 0.4
-        card.frame.BackgroundColor3 = selected and Color3.fromRGB(40, 35, 57) or color.card
+        card.frame.BackgroundColor3 = selected and Color3.fromRGB(34, 34, 40) or color.card
         card.marker.Visible = selected
         card.selected.Visible = selected
     end
-    launch.Text = state.busy and "ПОДОЖДИ..." or ("ЗАПУСТИТЬ  /  " .. SETTINGS.scripts[state.selected].title)
+    local entry = SETTINGS.scripts[state.selected]
+    detailName.Text, detailSub.Text = entry.title, entry.subtitle
+    detailImage.Image = string.format("rbxthumb://type=GameThumbnail&id=%.0f&w=384&h=216", entry.placeId)
+    launch.Text = state.busy and translate("ПОДОЖДИ...") or (translate("ЗАПУСТИТЬ  /  ") .. entry.title)
 end
+local function applyLanguage()
+    languageButton.Text = state.language .. "  /  " .. (state.language == "RU" and "EN" or "RU")
+    listHeading.Text, detailHeading.Text = translate("ВЫБЕРИ ИГРУ"), translate("ВЫБРАННАЯ ИГРА")
+    noKey.Text = translate("БЕЗ КЛЮЧА")
+    tagline.Text = state.language == "RU" and "ВЫБОР  /  ЗАПУСК  /  ИГРА" or "SELECT  /  LAUNCH  /  PLAY"
+    for _, card in ipairs(cardWidgets) do card.selected.Text = translate("ВЫБРАНО") end
+    status.Text = translate(state.statusMessage or "Выбери игру и нажми «Запустить».")
+    refresh()
+end
+local function syncLanguage(language)
+    if state.alive and validLanguage(language) then state.language = language; applyLanguage() end
+end
+languageBus.handlers[syncLanguage] = true
 local function layout()
     if not state.alive then return end
     local cam = workspace.CurrentCamera
@@ -258,31 +255,16 @@ local function layout()
     local bodyHeight = math.max(1, h - 82)
     if w >= 590 then
         cards.Position, cards.Size = UDim2.fromOffset(0, 0), UDim2.new(0.58, -6, 0, bodyHeight)
-        keyPanel.Position, keyPanel.Size = UDim2.new(0.58, 6, 0, 0), UDim2.new(0.42, -6, 0, math.max(bodyHeight, 430))
-        body.CanvasSize = UDim2.fromOffset(0, math.max(bodyHeight, 430))
+        detailsPanel.Position, detailsPanel.Size = UDim2.new(0.58, 6, 0, 0), UDim2.new(0.42, -6, 0, math.max(bodyHeight, 370))
+        body.CanvasSize = UDim2.fromOffset(0, math.max(bodyHeight, 370))
     else
         cards.Position, cards.Size = UDim2.fromOffset(0, 0), UDim2.new(1, -4, 0, 340)
-        keyPanel.Position, keyPanel.Size = UDim2.fromOffset(0, 350), UDim2.new(1, -4, 0, 430)
-        body.CanvasSize = UDim2.fromOffset(0, 790)
+        detailsPanel.Position, detailsPanel.Size = UDim2.fromOffset(0, 350), UDim2.new(1, -4, 0, 370)
+        body.CanvasSize = UDim2.fromOffset(0, 720)
     end
 end
 
-local function loadSdk()
-    if type(loadstring) ~= "function" then return nil, "Исполнитель не поддерживает loadstring." end
-    local ok, sdk = pcall(function()
-        local bodyText = game:HttpGet(SETTINGS.sdkUrl)
-        assert(type(bodyText) == "string" and #bodyText > 0 and #bodyText <= 4 * 1024 * 1024, "invalid SDK response")
-        local chunk, err = loadstring(bodyText, "@JnkieSDK")
-        assert(chunk, err)
-        return chunk()
-    end)
-    if not ok or type(sdk) ~= "table" or type(sdk.check_key) ~= "function" then
-        return nil, "SDK Jnkie недоступен. Проверь интернет и исполнитель."
-    end
-    sdk.identifier, sdk.provider, sdk.service = SETTINGS.identifier, SETTINGS.provider, SETTINGS.service
-    return sdk
-end
-local function asyncOperation(label, timeoutCanRelease, worker, done)
+local function asyncOperation(label, worker, done)
     if not state.alive or state.busy then return end
     state.busy, state.generation = true, state.generation + 1
     local generation = state.generation
@@ -297,24 +279,14 @@ local function asyncOperation(label, timeoutCanRelease, worker, done)
     end)
     task.delay(20, function()
         if not current() or not state.busy then return end
-        if timeoutCanRelease then
-            state.generation, state.busy = state.generation + 1, false
-            setStatus("Нет ответа от Jnkie. Попробуй ещё раз.", color.red)
-            refresh()
-        else
-            setStatus("Загрузка ещё выполняется; ожидаем ответ Jnkie.", color.muted)
-        end
+        setStatus("Загрузка ещё выполняется; ожидаем ответ.", color.muted)
     end)
 end
-local function configuredService()
-    return type(SETTINGS.service) == "string" and SETTINGS.service:match("%S") ~= nil
-end
 local function startScript()
-    if not state.verifiedKey then setStatus("Сначала активируй ключ.", color.red); return end
     if type(loadstring) ~= "function" then setStatus("Исполнитель не поддерживает loadstring.", color.red); return end
     local entry = SETTINGS.scripts[state.selected]
     local url = SETTINGS.rawBase .. entry.path
-    asyncOperation("Загружаем " .. entry.title .. "...", false, function(current)
+    asyncOperation("Загружаем " .. entry.title .. "...", function(current)
         local ok, source = pcall(function() return game:HttpGet(url) end)
         if not ok or type(source) ~= "string" or #source == 0 or #source > 20 * 1024 * 1024 then
             return false, "Не удалось получить файл игры с GitHub."
@@ -334,86 +306,15 @@ local function startScript()
         end
     end)
 end
-local function verifyKey(key, autoStart)
-    if not configuredService() then setStatus("Название сервиса Jnkie ещё не настроено.", color.red); return end
-    key = type(key) == "string" and key:match("^%s*(.-)%s*$") or ""
-    if #key == 0 or #key > 1024 then setStatus("Введи корректный ключ.", color.red); return end
-    state.verifiedKey = nil
-    asyncOperation("Проверяем ключ...", true, function(current)
-        local sdk, err = loadSdk()
-        if not sdk then return false, err end
-        if not current() then return false, "Проверка отменена." end
-        local result = sdk.check_key(key)
-        if type(result) ~= "table" then return false, "Некорректный ответ Jnkie." end
-        if result.valid ~= true then return false, "Ключ не подтверждён Jnkie." end
-        return true
-    end, function(ok, message)
-        if not ok then setStatus(message or "Ключ не подтверждён.", color.red); return end
-        local currentKey = type(keyBox.Text) == "string" and keyBox.Text:match("^%s*(.-)%s*$") or ""
-        if currentKey ~= key then
-            setStatus("Ключ изменён во время проверки. Активируй новый ключ.", color.red)
-            return
-        end
-        state.verifiedKey = key
-        local saved = saveRemembered(key, SETTINGS.scripts[state.selected].id)
-        setStatus(saved and "Ключ подтверждён и сохранён." or "Ключ подтверждён; сохранение недоступно.", color.green)
-        if autoStart then task.defer(function() if state.alive then startScript() end end) end
-    end)
-end
 for index, card in ipairs(cardWidgets) do
     keep(card.frame.Activated:Connect(function()
         if state.busy then return end
         state.selected = index
-        if state.verifiedKey then
-            saveRemembered(state.verifiedKey, SETTINGS.scripts[index].id)
-            setStatus("Выбрана игра. Ключ подтверждён.", color.green)
-        else
-            setStatus("Выбрана игра. Введи ключ.")
-        end
+        setStatus("Выбрана игра. Нажми «Запустить».")
         refresh()
     end))
 end
-keep(getKey.Activated:Connect(function()
-    local copy = setclipboard or toclipboard or (clipboard and clipboard.set)
-    if type(copy) == "function" and pcall(copy, SETTINGS.getKeyUrl) then
-        linkBox.Visible = false
-        setStatus("Ссылка получения ключа скопирована.", color.green)
-    else
-        linkBox.Visible = true
-        setStatus("Скопируй ссылку из поля ниже.")
-    end
-end))
-keep(activate.Activated:Connect(function() verifyKey(keyBox.Text, false) end))
 keep(launch.Activated:Connect(startScript))
-keep(forget.Activated:Connect(function()
-    if state.busy then setStatus("Дождись завершения текущего запроса."); return end
-    state.verifiedKey = nil
-    keyBox.Text = ""
-    local removed, confirmed = false, false
-    if type(isfile) == "function" then
-        local ok, exists = pcall(isfile, SAVE_FILE)
-        if ok and not exists then removed, confirmed = true, true end
-    end
-    if not removed and type(delfile) == "function" then removed = pcall(delfile, SAVE_FILE) end
-    if removed and not confirmed and type(isfile) == "function" then
-        local ok, exists = pcall(isfile, SAVE_FILE)
-        confirmed = ok and not exists
-        if ok and exists then removed = false end
-    end
-    if confirmed then
-        setStatus("Сохранённый ключ удалён.")
-    elseif removed then
-        setStatus("Запрос на удаление ключа выполнен; проверить файл не удалось.")
-    else
-        setStatus("Ключ очищен из памяти. Не удалось удалить локальный файл.", color.red)
-    end
-end))
-keep(keyBox:GetPropertyChangedSignal("Text"):Connect(function()
-    if state.verifiedKey and keyBox.Text ~= state.verifiedKey then
-        state.verifiedKey = nil
-        setStatus("Ключ изменён. Активируй его снова.")
-    end
-end))
 local drag
 keep(header.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -433,20 +334,14 @@ local controller = {}
 function controller.Stop()
     if not state.alive then return end
     state.alive, state.generation = false, state.generation + 1
+    languageBus.handlers[syncLanguage] = nil
     for _, connection in ipairs(state.connections) do pcall(function() connection:Disconnect() end) end
     pcall(function() gui:Destroy() end)
     if rawget(env, "PhoneixeLoader") == controller then env.PhoneixeLoader = nil end
 end
 env.PhoneixeLoader = controller
 keep(close.Activated:Connect(controller.Stop))
-layout(); refresh()
-local bootstrapKey = rawget(env, "PHONEIXE_BOOTSTRAP_KEY")
-env.PHONEIXE_BOOTSTRAP_KEY = nil
-if remembered then
-    keyBox.Text = remembered.key
-    task.defer(function() if state.alive then verifyKey(remembered.key, true) end end)
-elseif type(bootstrapKey) == "string" and #bootstrapKey > 0 and #bootstrapKey <= 1024 then
-    keyBox.Text = bootstrapKey
-    task.defer(function() if state.alive then verifyKey(bootstrapKey, false) end end)
-end
-
+keep(languageButton.Activated:Connect(function()
+    saveLanguage(state.language == "RU" and "EN" or "RU")
+end))
+layout(); applyLanguage()
